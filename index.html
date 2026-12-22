@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkedIn Studio · Portfolio review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162f40;background:#f4f6f5;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:#102e3d;color:white}header>div,main{width:min(1120px,92%);margin:auto}
+header>div,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{padding:18px 0}strong{letter-spacing:-.5px;font-size:20px}
+.logo{background:#96e2ca;color:#102e3d;border-radius:10px;font-weight:800;padding:6px 10px}
+.push{margin-left:auto}main{padding:28px 0 90px}nav{margin-bottom:30px;gap:18px;font-size:14px;color:#536a73}
+nav span{border-bottom:3px solid transparent;padding-bottom:6px}nav .on{color:#006555;border-color:#008371;font-weight:700}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(29px,4.2vw,46px);letter-spacing:-.045em;line-height:1.14}
+h2{font-size:23px;line-height:1.3;letter-spacing:-.025em}p{max-width:75ch;color:#4c6470}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{border-radius:9px;padding:10px 16px;font-size:15px;font-weight:650;background:white;border:1px solid #c6d4d5;cursor:pointer}
+button:hover{box-shadow:0 1px 6px #102e3d33;border-color:#007765}button.primary{background:#00695a;color:white;border-color:#00695a}
+button.dark{background:transparent;border-color:#78939e;color:white}button:disabled{opacity:.55;cursor:default}
+.panel,details{background:white;padding:clamp(16px,3vw,30px);border:1px solid #d8e1e1;border-radius:16px;margin:20px 0;box-shadow:0 3px 7px #102e3d04}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0}
+.grid>*{min-width:0}.hero{padding:clamp(22px,5vw,64px);background:linear-gradient(120deg,#fff 30%,#d9f3eb)}
+.hero p{margin:20px 0 28px;max-width:58ch}
+.tag,small{font-size:13px;font-weight:650}.tag{display:inline-block;color:#005e50;background:#e0f4ee;padding:5px 11px;border-radius:20px}
+label{display:block;font-weight:650;margin:13px 0}textarea,input{width:100%;background:#fbfcfc;border:1px solid #a8bbbf;border-radius:8px;padding:12px;display:block;margin-top:6px;font-weight:400}
+textarea{resize:vertical;line-height:1.55}summary{cursor:pointer;font-weight:700}a{color:#006453}
+.repo{padding:13px 0;border-bottom:1px solid #dfe8e6}.repo p{margin:4px 0}
+#list{max-height:340px;overflow:auto}.copy{white-space:pre-wrap;background:#f2f6f6;padding:15px;border-radius:10px;max-height:390px;overflow:auto;margin:8px 0}
+#notice:empty,[hidden]{display:none!important}#notice{background:#fff1d6;padding:14px;border-left:4px solid #bc7612;margin-bottom:16px}
+:focus-visible{outline:3px solid #348ad4;outline-offset:3px}
+#bar{position:sticky;top:0;background:#f4f6f5;padding:12px 0;border-bottom:1px solid #d2dede;z-index:1}
+@media(max-width:720px){.grid{grid-template-columns:1fr;gap:10px}header small{display:none}nav{gap:10px;font-size:12px}#bar{position:static}button{padding:9px 12px}}
+input[type=checkbox]{width:auto;display:inline;margin-right:8px}
+.skillsBox{margin:16px 0;padding:14px;border-radius:12px;background:#eef6f4}
+.skillsBox label{font-size:14px}.skillsBox select{max-width:100%}
+.skillsBox button{margin:4px;padding:6px 10px}
+</style>
+<header><div><span class="logo">LS</span><strong>LinkedIn Studio</strong><small>Private review</small><button class="dark push" id="end">End session</button></div></header>
+<main>
+<nav aria-label="Progress"><span>01 · Scan</span><span>02 · Profile</span><span>03 · Review</span><span>04 · Verify</span><span>05 · Handoff</span></nav>
+<div id="notice" role="status"></div>
+<div id="start">
+<section class="panel hero"><p class="tag">Read-only · One session</p>
+<h1>Bring your GitHub work<br>to LinkedIn.</h1>
+<p>Keep your professional background. Choose which public projects to show.</p>
+<button class="primary" id="scan">Scan GitHub →</button></section>
+<div class="grid"><div><h2>You control every draft</h2><p>Review About, Projects, Featured and Skills. Employment stays outside this workflow. Nothing here publishes to LinkedIn.</p></div>
+<div><h2>Start fresh every time</h2><p>Keep this tab open. Reload or end the session to clear all drafts.</p></div></div>
+</div>
+<details id="inventory" hidden><summary id="total"></summary>
+<input id="query" type="search" aria-label="Filter repositories" placeholder="Filter by repository or group" autocomplete="off">
+<div id="list"></div></details>
+<form id="profile" method="post" autocomplete="off" hidden>
+<h1 id="heading"></h1><p id="hint"></p>
+<section class="panel">
+<p>Expand each section on LinkedIn and paste its full current text with repository links. Enter "-" only if the section is empty. Leave out Experience, private details and account information.</p>
+<details><summary>Get help from Codex or an operator</summary>
+<p>Ask Codex to read these four sections and fill this form. Leave LinkedIn unchanged.</p>
+<p>Request a fresh read for verification. Keep credentials private. Check your assistant’s history settings.</p></details>
+<p>List one profile skill per line. Under each project, include each existing link on a separate line as <b>Skill: Python</b>. Keep all existing skills.</p><div id="fields"></div>
+<label><input id="complete" type="checkbox" required>I checked the signed-in profile. These four sections are complete and current.</label>
+<p>Stop if any section is incomplete.</p>
+<button class="primary" id="submit"></button> <button type="button" id="cancel" hidden>Cancel edits</button></section></form>
+<section id="review" hidden><h1>Review your drafts</h1><p>Approve skills first. Select them under Projects. Add the skills on LinkedIn before linking them to projects. Approve edited drafts again.</p>
+<div id="bar" class="row"><select aria-label="Filter drafts" id="filter"></select><small id="count" aria-live="polite"></small>
+<button id="revise" class="push">Edit inputs</button><button id="check" class="primary">Verify selection →</button></div>
+<div id="cards"></div></section>
+<section id="verify" hidden>
+<h1>Verify your selection</h1>
+<p id="summary"></p>
+<div class="panel">
+<p id="githubState" role="status"></p>
+<p>LinkedIn · Using the profile you reviewed in this session. The app cannot read LinkedIn directly.</p>
+<p>If your profile changed, return to review and update only the changed fields.</p>
+<button id="back">Back to review</button> <button class="primary" id="confirm" disabled>Profile unchanged · Show approved drafts</button>
+<button id="retry" hidden>Retry GitHub check</button>
+</div>
+<div id="preview"></div></section>
+<section id="handoff" hidden><h1>Approved drafts</h1><p>Check each draft before you use it. Leave employment and job links unchanged. Nothing has been published. Check clipboard history and screenshots. If either site changes, start again.</p><button id="return">Return to review</button><div id="approved"></div></section>
+<section id="closed" hidden><h1>Session cleared</h1><p>Close this tab. Launch the application again to start a new review.</p></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), views=['start','profile','review','verify','handoff','closed'];
+let repos=[],stamp='',source={},drafts=[],step=0,request=null;
+const names={about:'About',background:'Professional background to keep',projects:'Projects',featured:'Featured',skills:'Skills'};
+function el(tag,text,cls=''){
+ const node=document.createElement(tag);node.className=cls;node.textContent=text;return node
+}
+function link(url,title){
+ if(!/^https:\/\/github\.com\/[\w.-]+(?:\/[\w.-]+)?\/?$/i.test(url))return el('span',title);
+ const a=el('a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
+}
+function show(n){
+ if(n!==3){$('preview').replaceChildren();$('summary').textContent='';$('githubState').textContent='';$('confirm').disabled=true}
+ if(n!==4)$('approved').replaceChildren();
+ step=n; $('notice').textContent='';
+ views.forEach(id=>$(id).hidden=id!==views[n]);
+ $('inventory').hidden=!repos.length||n===4;
+ $('inventory').open=false;
+ document.querySelectorAll('nav span').forEach((x,i)=>x.classList.toggle('on',i===n));
+ window.scrollTo(0,0);
+ const title=$(views[n]).querySelector('h1');title.tabIndex=-1;title.focus({preventScroll:true})
+}
+function wipe(){
+ request?.abort();$('complete').checked=false;repos=[];source={};stamp='';drafts=[];
+ for(const id of ['fields','cards','list','approved','filter'])$(id).replaceChildren();
+ $('query').value='';$('total').textContent='';$('count').textContent='';show(5)
+}
+window.addEventListener('pagehide',wipe);
+let expiry;
+function expireSoon(){
+ clearTimeout(expiry);
+ expiry=setTimeout(()=>{if(step!==5){wipe();$('notice').textContent='Session expired. Start the app again.'}}, 1800000)
+}
+expireSoon();
+let lastActivity=Date.now();
+function activity(){
+ if(step===5)return;
+ expireSoon();
+ if(Date.now()-lastActivity<60000)return;
+ lastActivity=Date.now();
+ fetch('active',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'}).catch(()=>{})
+}
+for(const type of ['pointerdown','keydown','input','wheel'])window.addEventListener(type,activity);
+window.addEventListener('error',()=>{wipe();$('notice').textContent='The session stopped after an error.'});
+window.addEventListener('unhandledrejection',()=>{wipe();$('notice').textContent='The session stopped after an error.'});
+$('end').onclick=async()=>{
+ wipe();
+ const button=$('end');
+ button.disabled=true;
+ $('notice').textContent='Drafts cleared. Stopping the local app…';
+ try{
+  const response=await fetch('end',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error();
+  $('notice').textContent='Session ended. You can close this tab.'
+ }catch{
+  $('notice').textContent='Drafts cleared. Could not confirm shutdown. Retry or press Ctrl+C in the app terminal.';
+  button.textContent='Retry ending session';
+  button.disabled=false
+ }
+};
+async function send(path,body,success){
+ if(request)return;
+ request=new AbortController();$('notice').textContent='Checking current sources…';
+ $('profile').inert=true;$('scan').disabled=true;window.scrollTo(0,0);
+ try{
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:request.signal,cache:'no-store'});
+  const data=await response.json().catch(()=>{throw Error("The local app did not respond correctly.")});
+  if(step===5)return;
+  if(!response.ok)throw Error(data.error||'Could not complete this check.');
+  data.cards?.sort((a,b)=>Number(b.section==="Skills")-Number(a.section==="Skills"));
+  expireSoon();success(data)
+ }catch(e){
+  if(step!==5){
+   $('notice').textContent=e.message;
+   if(step===3){
+    $('githubState').textContent='GitHub check incomplete. Your decisions are still here. Retry or return to review.';
+    $('confirm').disabled=true;$('retry').hidden=false
+   }
+  }
+ }finally{request=null;$('profile').inert=false;$('scan').disabled=false}
+}
+function inventory(){
+ const q=$('query').value.toLowerCase();$('list').replaceChildren();
+ for(const r of repos){
+  if(!(r.name+' '+r.group).toLowerCase().includes(q))continue;
+  const item=el('div','','repo');item.append(link(r.url,r.name),el('small',' · '+r.group),el('p',r.description||'No description'));$('list').append(item)
+ }
+ if(!$('list').childElementCount)$('list').append(el('p','No matches.'))
+}
+$('query').oninput=inventory;
+$('scan').onclick=()=>send('scan',{},data=>{
+ repos=data.repos;
+ for(const r of repos){
+  const labels=r.groups.map(g=>g+' #'+(data.positions[g].indexOf(r.name.toLowerCase())+1));
+  if(!r.groups.includes(r.group))labels.unshift(r.group);
+  r.group=labels.join(' · ')
+ }
+ stamp=data.stamp;$('total').textContent=repos.length+' repositories · View GitHub order';inventory();form()
+});
+function form(){
+ $('complete').checked=false;
+ $('approved').replaceChildren();
+ $('fields').replaceChildren();
+ $('heading').textContent='Add your current profile';
+ $('hint').textContent='Select the professional opening in About to keep it in your refreshed draft.';
+ for(const [key,title] of Object.entries(names)){
+  const label=el('label',title),input=el('textarea','');
+  input.name=key;input.required=true;input.rows=key==='about'?6:3;input.autocomplete='off';input.spellcheck=false;
+  input.value=source[key]||'';
+
+  input.oninput=()=>input.setCustomValidity('');
+  label.append(input);$('fields').append(label);
+  if(key==='background'){
+   const pick=el('button','Use selected About text');pick.type='button';
+   pick.onclick=()=>{const a=$('profile').elements.about;input.value=a.value.slice(a.selectionStart,a.selectionEnd);input.setCustomValidity('');input.focus()};
+   $('fields').append(pick,el('p','Highlight the part to preserve in About and use the button, or paste that exact passage above.'))
+  }
+ }
+ $('submit').textContent='Compare with GitHub →';$('cancel').hidden=!drafts.length;show(1)
+}
+$('profile').onsubmit=e=>{
+ e.preventDefault();const values={stamp};
+ for(const k of Object.keys(names)){
+  const t=e.target.elements[k];values[k]=t.value;
+  if(!values[k].trim()||k==='background'&&!values.about.includes(values[k])){t.setCustomValidity('Enter current text. The background must appear exactly in About.');t.reportValidity();return}
+ }
+ send('compare',values,data=>{
+  if(data.stamp!==stamp)throw Error('GitHub changed during review.');
+  const prior=drafts;
+  drafts=data.cards.map(c=>{
+   const old=prior.find(d=>JSON.stringify(d.original)===JSON.stringify(c));
+   return old||{original:c,links:[...(c.skills?.suggested||[])],only:false,text:c.after||'',state:c.locked?'Protected':'Pending'}
+  });
+  refreshChoices();
+  source=values;
+  $('fields').replaceChildren();$('filter').replaceChildren();
+  for(const value of ['All drafts',...new Set(drafts.map(d=>d.original.section))])$('filter').append(el('option',value));
+  render();show(2)
+ })
+};
+function eligible(d){
+ if(d.original.locked)return false;
+ if(d.only)return d.links.length>0&&!!d.original.before;
+ if(!d.text.trim())return false;
+ if(d.original.section!=='About')return true;
+ const normalize=v=>v.trim().replace(/\s+/g,' ');
+ const kept=normalize(source.background),text=normalize(d.text);
+ return text===kept||text.startsWith(kept+' ')
+}
+function counts(){
+ const n=drafts.filter(d=>d.state==='Approved').length;$('count').textContent=n+' approved · '+drafts.filter(d=>d.state==='Pending').length+' pending';$('check').disabled=!n
+}
+const skillKey=s=>s.toLowerCase().replace(/[-\s]+/g,' ').trim().replace(/ \(programming language\)$/,'');
+function refreshChoices(){
+ const additions=selected().filter(d=>d.original.section==='Skills').map(d=>d.text.trim());
+
+ for(const d of drafts){
+  const info=d.original.skills;
+  if(!info)continue;
+  const seen=new Set(info.linked.map(skillKey));
+  d.options=[...info.choices,...additions].filter(v=>{
+   if(seen.has(skillKey(v)))return false;
+   seen.add(skillKey(v));return true
+  });
+  const valid=d.links.filter(v=>d.options.includes(v));
+  if(valid.length!==d.links.length){d.links=valid;d.state='Pending'}
+  d.redraw?.()
+ }
+ counts()
+}
+function projectSkills(d,item,edit,changed){
+ const info=d.original.skills;
+ const box=el('div','','skillsBox');
+ box.append(el('b','Project skills'),el('p',info.linked.length?'Keep linked skills · '+info.linked.join(' · '):'Keep all existing links. Check the current project before adding skills.'));
+ item.append(box);
+ if(!info.limit){box.append(el('p','Five or more skills are already linked.'));return}
+ const chips=el('div',''),pick=el('select',''),language=el('button','');
+ if(info.language){
+  box.append(el('p','GitHub primary language · '+info.language+'. Link it only for core implementation. Skip helper scripts. Choose other verified languages below.'),language)
+ }
+ pick.setAttribute('aria-label','Choose a skill for '+d.original.title);
+ function draw(){
+  chips.replaceChildren();pick.replaceChildren(el('option','Choose a profile skill…'));
+  for(const name of d.links){
+   const remove=el('button',name+' ×');
+   remove.setAttribute('aria-label','Omit proposed link to '+name);
+   remove.onclick=()=>{d.links=d.links.filter(v=>v!==name);draw();changed()};
+   chips.append(remove)
+  }
+  for(const name of d.options)if(!d.links.includes(name))pick.append(el('option',name));
+  pick.disabled=d.links.length>=info.limit||pick.options.length===1;
+  const primary=d.options.find(n=>skillKey(n)===skillKey(info.language||''));
+  language.hidden=!primary||d.links.includes(primary);
+  language.disabled=pick.disabled;
+  language.textContent='Link '+primary;
+  language.onclick=()=>{d.links.push(primary);draw();changed()}
+ }
+ pick.onchange=()=>{if(pick.selectedIndex>0){d.links.push(pick.value);draw();changed()}};
+ box.append(el('p','Proposed links · Remove any that do not apply. This never removes a profile skill.'),chips,pick);
+ if(d.original.before){
+  const label=el('label',''),only=el('input','');
+  only.type='checkbox';only.checked=d.only;edit.readOnly=d.only;
+  only.onchange=()=>{d.only=edit.readOnly=only.checked;changed()};
+  label.append(only,' Link skills only. Keep the current project description.');box.append(label)
+ }
+ d.redraw=()=>{draw();if(d.state==='Pending')changed()};
+ draw()
+}
+function appendEditor(d,item,status){
+ const c=d.original;
+ const grid=el('div','','grid'),before=el('div',''),label=el('label','Proposed text'),edit=el('textarea','');
+ before.append(el('b','Current'),el('div',c.before||'No matching entry','copy'));
+ edit.value=d.text;edit.rows=Math.min(20,Math.max(5,Math.ceil(d.text.length/45)));edit.readOnly=!!c.locked;edit.spellcheck=false;edit.autocomplete='off';
+ edit.setAttribute('aria-label','Proposed text for '+c.section+' · '+c.title);
+ label.append(edit);grid.append(before,label);item.append(grid);
+ if(!c.locked){
+  const actions=el('div','','row'),ok=el('button','Approve','primary'),skip=el('button','Skip'),reset=el('button','Restore draft');
+  for(const b of [ok,skip,reset])b.setAttribute('aria-label',b.textContent+' · '+c.section+' · '+c.title);
+  const reason=el('p','');reason.setAttribute('role','status');item.append(reason);
+  function set(state){
+   const previous=d.state;
+   d.state=status.textContent=state;
+   if(c.section==='Skills'&&previous!==state)refreshChoices();
+   const valid=eligible(d);
+   reason.hidden=valid;
+   reason.textContent=valid?'':d.only?'Choose at least one skill to link.':!d.text.trim()?'Enter draft text to approve.':'The opening words changed. Restore the selected wording or choose a new opening in Edit inputs. Spacing and line breaks are fine.';
+   ok.textContent=state==='Approved'?'✓ Approved':'Approve';
+   ok.disabled=!valid||state==='Approved';skip.disabled=state==='Skipped';counts()
+  }
+  if(c.skills)projectSkills(d,item,edit,()=>set('Pending'));
+  edit.oninput=()=>{d.text=edit.value;set('Pending')};ok.onclick=()=>{if(eligible(d))set('Approved')};skip.onclick=()=>set('Skipped');
+  reset.onclick=()=>{edit.value=d.text=c.after||'';set('Pending')};set(d.state);
+  actions.append(ok,skip,reset);item.append(actions)
+ }
+ $('cards').append(item)
+}
+function render(){
+ $('cards').replaceChildren();counts();
+ if(!drafts.length)$('cards').append(el('p','No changes suggested.'));
+ for(const d of drafts){
+  d.redraw=null;
+  const c=d.original;
+  if($('filter').selectedIndex>0&&c.section!==$('filter').value)continue;
+  const item=el('article','','panel'),row=el('div','','row'),status=el('small',d.state,'push');
+  status.setAttribute('aria-live','polite');
+  row.append(el('small',c.section,'tag'),status);item.append(row,el('h2',c.title),el('p',c.note));
+  if(c.url)item.append(link(c.url,c.url));
+  if(c.portfolio)item.append(el('p','Featured · Existing GitHub portfolio link protected.'));
+  const {sources=[]}=c;
+  for(const url of sources)item.append(el('br',''),link(url,url));
+  appendEditor(d,item,status)
+ }
+}
+$('filter').onchange=render;
+$('revise').onclick=form;
+$('cancel').onclick=()=>{$('fields').replaceChildren();show(2)};
+function selected(){return drafts.filter(d=>d.state==='Approved'&&eligible(d))}
+function batch(container){
+ container.replaceChildren();
+ for(const d of selected()){
+  const c=d.original,p=el('article','','panel');
+  p.append(el('small',c.section,'tag'),el('h2',c.title),el('div',d.only?'Keep the current project text.':d.text,'copy'));
+  if(c.skills&&d.links.length)p.append(el('p','Link skills after adding them · '+d.links.join(' · '),'skillsBox'));
+  if(c.url)p.append(link(c.url,c.url));
+  container.append(p)
+ }
+}
+function verify(){
+ if(request||!selected().length)return;
+ show(3);batch($('preview'));
+ $('summary').textContent=selected().length+' approved · '+drafts.filter(d=>d.state==='Pending').length+' pending · Only approved text appears below.';
+ $('githubState').textContent='Checking GitHub…';
+ $('confirm').disabled=true;$('retry').hidden=true;$('back').disabled=true;
+ send('verify',source,data=>{
+  if(data.stamp!==stamp||JSON.stringify(data.cards)!==JSON.stringify(drafts.map(d=>d.original)))throw Error('Sources changed. Start a fresh review.');
+  $('githubState').textContent='GitHub checked · No changes since your review.';
+  $('confirm').disabled=false
+ }).finally(()=>{$('back').disabled=false})
+}
+$('check').onclick=$('retry').onclick=verify;
+$('back').onclick=()=>show(2);
+$('confirm').onclick=()=>{
+ if(step!==3||request||$('confirm').disabled)return;
+ batch($('approved'));show(4)
+};
+$('return').onclick=()=>{$('approved').replaceChildren();show(2)};
+show(0)
+</script>
+</html>
