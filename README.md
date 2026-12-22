@@ -52,10 +52,6 @@ Keep passwords and private records out. Check your clipboard, screenshots and br
 Expect no saved profile or approval history. Reload to discard drafts. Retry failed checks without losing decisions. Expect a reset after 30 minutes of inactivity.
 Check public access with `python3 -B studio.py --check`. Retry later after request limits. Check GitHub layout if scans keep failing.
 
-## Tests
-
-Run `python3 -B -m unittest discover -v` for synthetic tests on a local server without external connections.
-
 ## Link skills to projects
 
 Enter one existing skill per line in Skills. Include each existing project link as a separate `Skill: Python` line under its project.
