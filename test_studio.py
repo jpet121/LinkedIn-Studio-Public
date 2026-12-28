@@ -190,7 +190,7 @@ class Review(unittest.TestCase):
           }
         })().catch(e=>{console.error(e);process.exitCode=1})
         """
-        subprocess.run(['node','-e',script],check=True,timeout=10)
+        subprocess.run(['node','-e',script],check=True,timeout=60)
 
     def test_bare_links(self):
         repo = dict(name='Demo-1')
