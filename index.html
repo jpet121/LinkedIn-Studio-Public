@@ -34,10 +34,23 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 .skillsBox{margin:16px 0;padding:14px;border-radius:12px;background:#eef6f4}
 .skillsBox label{font-size:14px}.skillsBox select{max-width:100%}
 .skillsBox button{margin:4px;padding:6px 10px}
+#warning{position:sticky;top:0;background:#ffe6ab;padding:12px;z-index:3}
+#bar{gap:8px}#bar button,#bar select{padding:8px;font-size:14px}
+#bar small{flex:1 1 200px}del{background:#ffe1da}ins{background:#bdf4de}
+.delta{padding:12px;border-left:3px solid #158470;white-space:pre-wrap}
+#progress,#auditMsg{overflow-wrap:anywhere}#auditMsg:empty{display:none}#cards article{scroll-margin-top:145px}#statusLine{font-size:15px;color:#305864}
+#tools{padding:12px 0}select{max-width:100%}input[type=checkbox]{accent-color:#00695a}
+@media(max-width:850px){#bar{position:static}.grid{grid-template-columns:1fr}}
+#dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:12px 0}
+#dashboard button{text-align:left;padding:12px}
+#dashboard button[aria-pressed=true]{background:#103c48;color:white}
+#dashboard b{display:block;font-size:24px}
+#finish{border-left:5px solid #008371}#localResult{margin-top:10px}
 </style>
 <header><div><span class="logo">LS</span><strong>LinkedIn Studio</strong><small>Private review</small><button class="dark push" id="end">End session</button></div></header>
 <main>
 <nav aria-label="Progress"><span>01 · Scan</span><span>02 · Profile</span><span>03 · Review</span><span>04 · Verify</span><span>05 · Handoff</span></nav>
+<div hidden id="warning" role="alert">Session clears in two minutes. <button id="extend">Keep working</button></div>
 <div id="notice" role="status"></div>
 <div id="start">
 <section class="panel hero"><p class="tag">Read-only · One session</p>
@@ -51,15 +64,33 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 <input id="query" type="search" aria-label="Filter repositories" placeholder="Filter by repository or group" autocomplete="off">
 <div id="list"></div></details>
 <form id="profile" method="post" autocomplete="off" hidden>
-<h1 id="heading"></h1><p id="hint"></p>
+<h1 id="heading"></h1>
+<details id="importer"><summary>Import a structured profile</summary>
+<p>Ask Codex for one JSON object from the four expanded sections. Supply counts from the original lists, including the total project skill links. Use one string per item. Use empty arrays only for confirmed empty lists. Never include login or employment data.</p>
+<pre class="copy">{"about":"I design tools.","projects":["Demo\nBuild tools.\nhttps://github.com/octocat/Demo\nSkill: Python"],"featured":[],"skills":["Python"],"counts":{"projects":1,"featured":0,"skills":1,"links":1}}</pre>
+<label>Profile JSON<textarea id="snapshot" rows="4" spellcheck="false"></textarea></label>
+<button type="button" id="import">Check and fill fields</button> <button type="button" id="merge">Load supplied sections only</button>
+<p>For a partial import, include only the sections you have and their counts. For Projects, include the link total. Optionally add "associations" with one link count per project in order, for example [4, 3]. Fix missing links directly in the Projects field.</p><p role="status" id="importMsg"></p></details><p id="hint"></p>
 <section class="panel">
 <p>Expand each section on LinkedIn and paste its full current text with repository links. Enter "-" only if the section is empty. Leave out Experience, private details and account information.</p>
-<p>List one profile skill per line. Under each project, include each existing link on a separate line as <b>Skill: Python</b>. Keep all existing skills.</p><div id="fields"></div>
+<details><summary>Get help from Codex or an operator</summary>
+<p>Ask Codex to read these four sections and fill this form. Leave LinkedIn unchanged.</p>
+<p>Request a fresh read for verification. Keep credentials private. Check your assistant’s history settings.</p></details>
+<p>List one profile skill per line. Under each project, include each existing link on a separate line as <b>Skill: Python</b>. Keep all existing skills.</p><div class="delta" role="status" id="progress"></div><div id="fields"></div>
 <label><input id="complete" type="checkbox" required>I checked the signed-in profile. These four sections are complete and current.</label>
 <p>Stop if any section is incomplete.</p>
 <button class="primary" id="submit"></button> <button type="button" id="cancel" hidden>Cancel edits</button></section></form>
 <section id="review" hidden><h1>Review your drafts</h1><p>Approve skills first. Select them under Projects. Add the skills on LinkedIn before linking them to projects. Approve edited drafts again.</p>
-<div id="bar" class="row"><select aria-label="Filter drafts" id="filter"></select><small id="count" aria-live="polite"></small>
+<section id="finish" hidden class="panel">
+<h2>Review complete</h2><p id="outcome"></p>
+<button id="localCheck">Check decisions locally</button>
+<p id="localResult" role="status"></p></section>
+<div id="dashboard" role="group" aria-label="Draft priorities"></div>
+<div id="statusLine" role="status"></div>
+<div id="tools" class="row"><button id="undo">Undo last action</button><button id="resetSome">Reset selected approvals</button><button id="skipRest">Skip all remaining</button><button id="resetAll">Reset all approvals</button></div>
+<div id="bar" class="row"><select aria-label="Filter drafts" id="filter"></select><select id="scope" aria-label="Review queue"><option value="Recommended">Ready to review</option><option>Optional</option><option>Unchanged</option><option>All</option><option>New information</option><option>Already optimized</option><option>No action needed</option><option>Links</option><option>Protected</option></select>
+<select id="decision" aria-label="Decision"><option>Any status</option><option>Pending</option><option>Approved</option><option>Skipped</option></select>
+<small id="count" aria-live="polite"></small>
 <button id="revise" class="push">Edit inputs</button><button id="check" class="primary">Verify selection →</button></div>
 <div id="cards"></div></section>
 <section id="verify" hidden>
@@ -69,15 +100,22 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 <p id="githubState" role="status"></p>
 <p>LinkedIn · Using the profile you reviewed in this session. The app cannot read LinkedIn directly.</p>
 <p>If your profile changed, return to review and update only the changed fields.</p>
+<label>Fresh profile JSON<textarea id="fresh" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="compareFresh">Check fresh profile</button><p id="freshMsg" role="status"></p>
+<label><input type="checkbox" id="manual">I rechecked all four sections manually and they still match.</label>
 <button id="back">Back to review</button> <button class="primary" id="confirm" disabled>Profile unchanged · Show approved drafts</button>
 <button id="retry" hidden>Retry GitHub check</button>
 </div>
 <div id="preview"></div></section>
-<section id="handoff" hidden><h1>Approved drafts</h1><p>Check each draft before you use it. Leave employment and job links unchanged. Nothing has been published. Check clipboard history and screenshots. If either site changes, start again.</p><button id="return">Return to review</button><div id="approved"></div></section>
+<section id="handoff" hidden><h1>Approved drafts</h1><p>Check each draft before you use it. Leave employment and job links unchanged. Nothing has been published. Check clipboard history and screenshots. If either site changes, start again.</p><button id="return">Return to review</button><div id="approved"></div>
+<section class="panel"><h2>Check the published profile</h2><p>After authorized changes, read all four sections again. Use the same import format. Studio checks your supplied snapshot only.</p>
+<label>After publication JSON<textarea id="after" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="audit">Compare saved changes</button><p class="delta" id="auditMsg" role="status"></p></section></section>
 <section id="closed" hidden><h1>Session cleared</h1><p>Close this tab. Launch the application again to start a new review.</p></section>
 </main>
 <script>
 'use strict';
+/* review.js */
 const $=id=>document.getElementById(id), views=['start','profile','review','verify','handoff','closed'];
 let repos=[],stamp='',source={},drafts=[],step=0,request=null;
 const names={about:'About',background:'Professional background to keep',projects:'Projects',featured:'Featured',skills:'Skills'};
@@ -100,14 +138,15 @@ function show(n){
  const title=$(views[n]).querySelector('h1');title.tabIndex=-1;title.focus({preventScroll:true})
 }
 function wipe(){
- request?.abort();$('complete').checked=false;repos=[];source={};stamp='';drafts=[];
+ clearPrivate();request?.abort();$('complete').checked=false;repos=[];source={};stamp='';drafts=[];
  for(const id of ['fields','cards','list','approved','filter'])$(id).replaceChildren();
- $('query').value='';$('total').textContent='';$('count').textContent='';show(5)
+ $('dashboard').replaceChildren();$('outcome').textContent=$('localResult').textContent='';$('query').value='';$('total').textContent='';$('count').textContent='';show(5)
 }
 window.addEventListener('pagehide',wipe);
-let expiry;
+let expiry,warningTimer;
 function expireSoon(){
- clearTimeout(expiry);
+ clearTimeout(expiry);clearTimeout(warningTimer);$('warning').hidden=true;
+ warningTimer=setTimeout(()=>{$('warning').hidden=false},1680000);
  expiry=setTimeout(()=>{if(step!==5){wipe();$('notice').textContent='Session expired. Start the app again.'}}, 1800000)
 }
 expireSoon();
@@ -177,59 +216,88 @@ $('scan').onclick=()=>send('scan',{},data=>{
  stamp=data.stamp;$('total').textContent=repos.length+' repositories · View GitHub order';inventory();form()
 });
 function form(){
- $('complete').checked=false;
+ $('complete').checked=false;clearImport();
  $('approved').replaceChildren();
  $('fields').replaceChildren();
  $('heading').textContent='Add your current profile';
- $('hint').textContent='Select the professional opening in About to keep it in your refreshed draft.';
+ $('hint').textContent='Keep the professional opening in About. Comparison reuses a scan for up to five minutes. Verification always checks GitHub again.';
  for(const [key,title] of Object.entries(names)){
   const label=el('label',title),input=el('textarea','');
   input.name=key;input.required=true;input.rows=key==='about'?6:3;input.autocomplete='off';input.spellcheck=false;
   input.value=source[key]||'';
 
-  input.oninput=()=>input.setCustomValidity('');
+  input.oninput=()=>{input.setCustomValidity('');$('complete').checked=false;checkProgress()};
   label.append(input);$('fields').append(label);
   if(key==='background'){
    const pick=el('button','Use selected About text');pick.type='button';
    pick.onclick=()=>{const a=$('profile').elements.about;input.value=a.value.slice(a.selectionStart,a.selectionEnd);input.setCustomValidity('');input.focus()};
-   $('fields').append(pick,el('p','Highlight the part to preserve in About and use the button, or paste that exact passage above.'))
+   $('fields').append(pick,el('p','Select only the words you want to protect. To rewrite the rest, shorten the selection here.'))
   }
  }
- $('submit').textContent='Compare with GitHub →';$('cancel').hidden=!drafts.length;show(1)
+ $('submit').textContent='Compare with GitHub →';$('cancel').hidden=!drafts.length;show(1);resetProgress();checkProgress()
 }
 $('profile').onsubmit=e=>{
- e.preventDefault();const values={stamp};
+ e.preventDefault();if(!checkProgress())return;const values={stamp};
  for(const k of Object.keys(names)){
   const t=e.target.elements[k];values[k]=t.value;
   if(!values[k].trim()||k==='background'&&!values.about.includes(values[k])){t.setCustomValidity('Enter current text. The background must appear exactly in About.');t.reportValidity();return}
  }
  send('compare',values,data=>{
   if(data.stamp!==stamp)throw Error('GitHub changed during review.');
-  const prior=drafts;
+  const prior=new Map();
+  for(const d of drafts){
+   d.redraw=d.revalidate=null;
+   const key=JSON.stringify(d.original);
+   if(!prior.has(key))prior.set(key,d)
+  }
+  const changed=source.about&&differences(source,values).length;
+  historyStack=[];picked.clear();
+  $('scope').value='Recommended';$('decision').selectedIndex=0;
   drafts=data.cards.map(c=>{
-   const old=prior.find(d=>JSON.stringify(d.original)===JSON.stringify(c));
-   return old||{original:c,links:[...(c.skills?.suggested||[])],only:false,text:c.after||'',state:c.locked?'Protected':'Pending'}
+   const old=prior.get(JSON.stringify(c));
+   const repo=repos.find(r=>r.url===c.url);
+   if(old){
+    if(changed&&old.state==='Approved')old.state='Pending';
+    return sortDraft(old,values,repo)
+   }
+   const links=proposedLinks(c,repo);
+   const keep=wording(c)?.current;
+   const d={original:c,links,suggestions:links.slice(),keep,text:keep||c.after||'',state:c.locked?'Protected':'Pending'};
+   sortDraft(d,values,repo);
+   d.only=!!(links.length&&c.before&&compact(projectText(c.before))===compact(d.text));
+   return d
   });
-  refreshChoices();
-  source=values;
+  if(changed)stale=false;
+  if(!drafts.some(d=>d.category==='Ready to review')){
+   const first=['Optional','New information','Protected'].find(q=>drafts.some(d=>d.category===q));
+   if(first)$('scope').value=first
+  }
+  source=values;resetProgress();clearImport();refreshChoices();
   $('fields').replaceChildren();$('filter').replaceChildren();
   for(const value of ['All drafts',...new Set(drafts.map(d=>d.original.section))])$('filter').append(el('option',value));
-  render();show(2)
+  render();show(2);if(changed)$('notice').textContent='Inputs changed. Check the refreshed drafts and approve again.'
  })
 };
 function eligible(d){
  if(d.original.locked)return false;
  if(d.only)return d.links.length>0&&!!d.original.before;
  if(!d.text.trim())return false;
+ if(d.original.section==='Skills')return !/[\r\n]/.test(d.text)&&d.text.trim()!=='-'&&!linesOf(source.skills).some(s=>skillKey(s)===skillKey(d.text))&&!drafts.some(x=>x!==d&&x.original.section==='Skills'&&x.state==='Approved'&&skillKey(x.text)===skillKey(d.text));
  if(d.original.section!=='About')return true;
- const normalize=v=>v.trim().replace(/\s+/g,' ');
- const kept=normalize(source.background),text=normalize(d.text);
+ const kept=compact(source.background),text=compact(d.text);
  return text===kept||text.startsWith(kept+' ')
 }
 function counts(){
- const n=drafts.filter(d=>d.state==='Approved').length;$('count').textContent=n+' approved · '+drafts.filter(d=>d.state==='Pending').length+' pending';$('check').disabled=!n
+ const n={Approved:0,Pending:0,Skipped:0,Protected:0};
+ for(const d of drafts)n[d.state]++;
+ $('count').textContent=n.Approved+' approved · '+n.Pending+' pending · '+n.Skipped+' skipped';
+ $('check').disabled=$('resetAll').disabled=!n.Approved;
+ $('skipRest').disabled=!n.Pending;
+ completion(n);
+ $('undo').disabled=!historyStack.length;
+ $('resetSome').disabled=!picked.size
 }
-const skillKey=s=>s.toLowerCase().replace(/[-\s]+/g,' ').trim().replace(/ \(programming language\)$/,'');
+
 function refreshChoices(){
  const additions=selected().filter(d=>d.original.section==='Skills').map(d=>d.text.trim());
 
@@ -242,12 +310,13 @@ function refreshChoices(){
    seen.add(skillKey(v));return true
   });
   const valid=d.links.filter(v=>d.options.includes(v));
-  if(valid.length!==d.links.length){d.links=valid;d.state='Pending'}
+  if(valid.length!==d.links.length){d.links=valid;picked.delete(d);d.state='Pending'}
   d.redraw?.()
  }
  counts()
 }
 function projectSkills(d,item,edit,changed){
+ const linksAtStart=d.suggestions;
  const info=d.original.skills;
  const box=el('div','','skillsBox');
  box.append(el('b','Project skills'),el('p',info.linked.length?'Keep linked skills · '+info.linked.join(' · '):'Keep all existing links. Check the current project before adding skills.'));
@@ -263,8 +332,10 @@ function projectSkills(d,item,edit,changed){
   for(const name of d.links){
    const remove=el('button',name+' ×');
    remove.setAttribute('aria-label','Omit proposed link to '+name);
-   remove.onclick=()=>{d.links=d.links.filter(v=>v!==name);draw();changed()};
-   chips.append(remove)
+   remove.onclick=()=>{remember();d.links=d.links.filter(v=>v!==name);draw();changed()};
+   const repo=repos.find(r=>r.url===d.original.url);
+   const [score,why]=signal(name,repo);
+   chips.append(remove,el('p',score?why+' Verify your own contribution.':'Manually selected. '+why))
   }
   for(const name of d.options)if(!d.links.includes(name))pick.append(el('option',name));
   pick.disabled=d.links.length>=info.limit||pick.options.length===1;
@@ -272,14 +343,21 @@ function projectSkills(d,item,edit,changed){
   language.hidden=!primary||d.links.includes(primary);
   language.disabled=pick.disabled;
   language.textContent='Link '+primary;
-  language.onclick=()=>{d.links.push(primary);draw();changed()}
+  language.onclick=()=>{remember();d.links.push(primary);draw();changed()}
  }
- pick.onchange=()=>{if(pick.selectedIndex>0){d.links.push(pick.value);draw();changed()}};
+ // Put deliberate choices before automatic suggestions, in selection order.
+ pick.onchange=()=>{
+  if(!pick.selectedIndex)return;
+  remember();
+  const manual=d.links.filter(x=>!linksAtStart.includes(x));
+  d.links=[...manual,pick.value,...d.links.filter(x=>linksAtStart.includes(x))];
+  draw();changed()
+ };
  box.append(el('p','Proposed links · Remove any that do not apply. This never removes a profile skill.'),chips,pick);
  if(d.original.before){
   const label=el('label',''),only=el('input','');
   only.type='checkbox';only.checked=d.only;edit.readOnly=d.only;
-  only.onchange=()=>{d.only=edit.readOnly=only.checked;changed()};
+  only.onchange=()=>{remember();d.only=edit.readOnly=only.checked;changed()};
   label.append(only,' Link skills only. Keep the current project description.');box.append(label)
  }
  d.redraw=()=>{draw();if(d.state==='Pending')changed()};
@@ -295,20 +373,38 @@ function appendEditor(d,item,status){
  if(!c.locked){
   const actions=el('div','','row'),ok=el('button','Approve','primary'),skip=el('button','Skip'),reset=el('button','Restore draft');
   for(const b of [ok,skip,reset])b.setAttribute('aria-label',b.textContent+' · '+c.section+' · '+c.title);
+  const delta=el('div','','delta');item.append(delta);
   const reason=el('p','');reason.setAttribute('role','status');item.append(reason);
+  const mark=el('label',''),toggle=el('input','');toggle.type='checkbox';
+  toggle.onchange=()=>{if(toggle.checked)picked.add(d);else picked.delete(d);counts()};
+  mark.append(toggle,' Select for reset');actions.append(mark);
   function set(state){
    const previous=d.state;
    d.state=status.textContent=state;
-   if(c.section==='Skills'&&previous!==state)refreshChoices();
+   if(state!=='Approved')picked.delete(d);
+   mark.hidden=state!=='Approved';toggle.checked=picked.has(d);
+   showDiff(delta,d);
+   if(c.section==='Skills'&&previous!==state){
+    refreshChoices();
+    for(const x of drafts)if(x!==d&&x.original.section==='Skills')x.revalidate?.()
+   }
    const valid=eligible(d);
    reason.hidden=valid;
-   reason.textContent=valid?'':d.only?'Choose at least one skill to link.':!d.text.trim()?'Enter draft text to approve.':'The opening words changed. Restore the selected wording or choose a new opening in Edit inputs. Spacing and line breaks are fine.';
+   reason.textContent=valid?'':d.only?'Choose at least one skill to link.':!d.text.trim()?'Enter draft text to approve.':c.section==='Skills'?'Use one new skill. Check existing skills and other approvals.':'The opening words changed. Use Edit inputs to select a shorter passage or restore the opening. Spacing and line breaks are fine.';
    ok.textContent=state==='Approved'?'✓ Approved':'Approve';
    ok.disabled=!valid||state==='Approved';skip.disabled=state==='Skipped';counts()
   }
+  d.revalidate=()=>set(d.state);
   if(c.skills)projectSkills(d,item,edit,()=>set('Pending'));
-  edit.oninput=()=>{d.text=edit.value;set('Pending')};ok.onclick=()=>{if(eligible(d))set('Approved')};skip.onclick=()=>set('Skipped');
-  reset.onclick=()=>{edit.value=d.text=c.after||'';set('Pending')};set(d.state);
+  edit.oninput=()=>{remember(d);d.text=edit.value;set('Pending')};
+  ok.onclick=()=>{if(eligible(d)){remember();set('Approved');filterUpdate()}};
+  skip.onclick=()=>{remember();set('Skipped');filterUpdate()};
+  if(d.keep){
+   const details=el('details','');
+   details.append(el('summary','Compare source draft'),el('div',c.after,'copy'));
+   item.append(details)
+  }
+  reset.onclick=()=>{remember();edit.value=d.text=d.keep||c.after||'';set('Pending')};set(d.state);
   actions.append(ok,skip,reset);item.append(actions)
  }
  $('cards').append(item)
@@ -316,53 +412,74 @@ function appendEditor(d,item,status){
 function render(){
  $('cards').replaceChildren();counts();
  if(!drafts.length)$('cards').append(el('p','No changes suggested.'));
- for(const d of drafts){
-  d.redraw=null;
+ const order=$('scope').value==='All'?drafts:[...drafts].sort((a,b)=>(b.rank||0)-(a.rank||0));
+ for(const d of order){
+  d.redraw=d.revalidate=null;
   const c=d.original;
-  if($('filter').selectedIndex>0&&c.section!==$('filter').value)continue;
+  if(!visibleDraft(d))continue;
   const item=el('article','','panel'),row=el('div','','row'),status=el('small',d.state,'push');
   status.setAttribute('aria-live','polite');
-  row.append(el('small',c.section,'tag'),status);item.append(row,el('h2',c.title),el('p',c.note));
+  row.append(el('small',c.section,'tag'),status);item.append(row,el('h2',c.title),el('p',d.category+' · '+d.why+' '+c.note));
   if(c.url)item.append(link(c.url,c.url));
+  if(c.section==='Skills'){
+   const repo=repos.find(r=>r.url===c.url);
+   if(repo?.description)item.append(el('p',repo.description,'copy'))
+  }
+  if(c.section==='About'&&!c.locked){
+   const keep=el('details',''),boundary=el('summary','Protected opening · Change selection');
+   const change=el('button','Edit opening in profile inputs');
+   change.onclick=()=>{form();$('profile').elements.about.focus()};
+   keep.append(boundary,el('p',source.background,'copy'),change);item.append(keep)
+  }
   if(c.portfolio)item.append(el('p','Featured · Existing GitHub portfolio link protected.'));
   const {sources=[]}=c;
   for(const url of sources)item.append(el('br',''),link(url,url));
   appendEditor(d,item,status)
  }
+ updateSummary();
+ if(!$('cards').childElementCount)$('cards').append(el('p','No items in this view. Check New information or choose All.'))
 }
 $('filter').onchange=render;
 $('revise').onclick=form;
 $('cancel').onclick=()=>{$('fields').replaceChildren();show(2)};
 function selected(){return drafts.filter(d=>d.state==='Approved'&&eligible(d))}
-function batch(container){
+function batch(container,items=selected()){
  container.replaceChildren();
- for(const d of selected()){
+ for(const d of items){
   const c=d.original,p=el('article','','panel');
   p.append(el('small',c.section,'tag'),el('h2',c.title),el('div',d.only?'Keep the current project text.':d.text,'copy'));
   if(c.skills&&d.links.length)p.append(el('p','Link skills after adding them · '+d.links.join(' · '),'skillsBox'));
   if(c.url)p.append(link(c.url,c.url));
+  if(container===$('approved')){
+   const task=el('label',''),done=el('input','');done.type='checkbox';
+   task.append(done,' Checked on LinkedIn · '+(c.section==='Projects'?'Keep the URL, dates, associations and existing skills.':c.section==='Skills'?'Add and verify before linking.':'Confirm the saved text.'));p.append(task)
+  }
   container.append(p)
  }
 }
 function verify(){
- if(request||!selected().length)return;
- show(3);batch($('preview'));
- $('summary').textContent=selected().length+' approved · '+drafts.filter(d=>d.state==='Pending').length+' pending · Only approved text appears below.';
+ if(request)return;
+ const approved=selected();
+ if(!approved.length)return;
+ clearVerification();show(3);if(stale)$('freshMsg').textContent='The last check did not match. Supply a fresh snapshot.';batch($('preview'),approved);
+ $('summary').textContent=approved.length+' approved · '+drafts.filter(d=>d.state==='Pending').length+' pending · Only approved text appears below.';
  $('githubState').textContent='Checking GitHub…';
  $('confirm').disabled=true;$('retry').hidden=true;$('back').disabled=true;
  send('verify',source,data=>{
   if(data.stamp!==stamp||JSON.stringify(data.cards)!==JSON.stringify(drafts.map(d=>d.original)))throw Error('Sources changed. Start a fresh review.');
   $('githubState').textContent='GitHub checked · No changes since your review.';
-  $('confirm').disabled=false
+  githubOK=true;gate()
  }).finally(()=>{$('back').disabled=false})
 }
 $('check').onclick=$('retry').onclick=verify;
-$('back').onclick=()=>show(2);
+$('back').onclick=()=>{clearVerification();show(2)};
 $('confirm').onclick=()=>{
  if(step!==3||request||$('confirm').disabled)return;
- batch($('approved'));show(4)
+ batch($('approved'));clearVerification();show(4)
 };
-$('return').onclick=()=>{$('approved').replaceChildren();show(2)};
+$('return').onclick=()=>{clearVerification();$('approved').replaceChildren();show(2)};
+/* insights.js */
+/* controls.js */
 show(0)
 </script>
 </html>

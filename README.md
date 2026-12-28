@@ -12,52 +12,104 @@ Links and descriptions can go stale as projects change.
 
 Review suggested wording alongside the GitHub sources and choose what to copy.
 
-## Quick start
+Studio runs locally. It never signs in, saves your profile to disk or publishes changes.
+Exclude passwords, employment and private records. Check clipboard, browser, screenshot and assistant histories separately.
 
-Python 3.10 or later, internet access and a desktop browser. On Windows, use `python` instead of `python3`.
+## Start a private review
 
-1. Run `python3 studio.py --open` from this folder.
-2. Enter your GitHub username and select **Scan GitHub**.
-3. Paste your four profile sections and select the opening lines you want to keep.
-4. Compare, review and verify the drafts.
+Use Python 3.10 or newer and a current desktop browser. No packages are required.
 
-**Expected result**
+1. Run `python3 -B studio.py` here. On Windows, use `python` instead of `python3`.
+2. Open the printed address in a private window. Adding `--open` launches your default browser instead.
+3. Enter your GitHub username in the terminal. Keep the terminal and tab open. Reloading clears drafts.
+4. Select **Scan GitHub**. Check repositories, pins and README groups. Unplaced projects appear only in the inventory.
 
-You get a set of approved edits to copy to LinkedIn yourself.
+You can also launch with `Start.cmd` or `Start.command`. Enter a username when prompted.
+To supply it directly, run `python3 -B studio.py octocat --open` with your username.
+Without a matching profile repository, Studio uses pinned projects. Other projects stay in the inventory.
 
-## Limits
+## Import your profile
 
-There is no automatic publication. Keep passwords and sensitive information out of the form.
+Sign in to LinkedIn separately. Expand all four sections. Count projects, Featured items, skills and project skill links independently.
+Include projects without repositories. Keep formatting and order consistent between checks.
 
-## Local session
+- **Manual entry**. Separate projects and Featured items with blank lines. Put each profile skill on its own line.
+  Enter `-` only for confirmed empty lists.
+- **Import a structured profile**. Use the JSON format below or ask Codex to prepare it from expanded sections.
+  Use empty arrays for confirmed empty lists. **Check and fill fields** replaces all four sections.
 
-No extra packages, token or profile README are required. Keep the terminal open. Use `python3 studio.py` without `--open` to open the printed address in a private window.
+Give each title, description and repository URL its own line. Add each link as a separate line like `Skill: Python`.
+Avoid blank lines inside entries. Matching counts cannot prove completeness.
 
-## Review
+### Recover missing sections
 
-1. Check all your public repositories. Follow the current pins and README groups. If there are no placed projects, Studio considers unplaced repositories in alphabetical order.
-2. Open your signed-in LinkedIn profile. Expand About, Projects, Featured and Skills.
-3. Paste all four sections with repository links. Separate projects with a blank line. Enter `-` only for confirmed empty lists. Stop if you cannot read a complete section.
-4. Highlight your professional opening in About. Select **Use selected About text**. Confirm completeness and select **Compare with GitHub**.
-5. Check up to three About examples against their sources. Keep your opening words. Adjust spaces and paragraph breaks freely. Check claims, terms, renamed projects and possible duplicates. Include only skills you can demonstrate.
-6. Edit, approve or skip each draft. Approve edited drafts again.
-7. Select **Verify selection**. Check the approved text while the app checks GitHub. Confirm that LinkedIn has not changed. If needed, use **Back to review** and **Edit inputs** to update changed sections.
-8. Review approved text together. Keep employment, dates, associations, education, credentials and contact details unchanged. Never infer deletion from missing projects.
-9. Select **End session**. If you closed the tab first, press Ctrl+C in the terminal.
+Choose **Load supplied sections only** to add available sections and their counts. Include the total link count with Projects.
 
-## Privacy and recovery
+```json
+{"projects":["Tool A\nDescription\nSkill: Python","Tool B\nDescription"],"counts":{"projects":2,"links":1},"associations":[1,0]}
+```
 
-Check LinkedIn sign-in and completeness yourself. Use this tool only for local review. Expect no automatic publication.
-Keep passwords and private records out. Check your clipboard, screenshots and browser history separately.
-Expect no saved profile or approval history. Reload to discard drafts. Retry failed checks without losing decisions. Expect a reset after 30 minutes of inactivity.
-Check public access with `python3 -B studio.py --check`. Retry later after request limits. Check GitHub layout if scans keep failing.
+Optional `associations` counts follow project order. Count each project’s links separately to locate omissions.
+Correct the flagged field without replacing the others.
 
-## Link skills to projects
+When all sections are complete, highlight your About opening. Choose **Use selected About text**.
+Confirm completeness and select **Compare with GitHub**. Comparison can reuse a scan for five minutes.
 
-Enter one existing skill per line in Skills. Include each existing project link as a separate `Skill: Python` line under its project.
-Check suggested links from public topics, language and descriptions. Approve new skills first. Select them in the project picker. Add and verify each skill on LinkedIn before linking it.
-If you skip or edit a new skill, review any affected project again.
-For a matched project, select **Link skills only** to preserve its text. Approve the card after changes.
-Check the project on LinkedIn before adding links. Keep existing links and all profile skills.
+## Review drafts
 
-Check the main language against the implementation. Skip test and helper scripts. Choose other verified languages from the skill picker.
+Dashboard counts reflect original priorities. Select a count to clear section and decision filters.
+The decision bar tracks approvals, skips and pending drafts.
+
+| Dashboard | What to check |
+|---|---|
+| Recommended | Open **Ready to review**. Verify the evidence and your contribution. |
+| Optional | Check skills with one supporting description or substantial overlap with existing skills. |
+| Source notes | **New information** preserves your wording. Check quantities, limits, qualifications and formats. |
+| Unchanged | **Already optimized** and **No action needed** include preserved wording, similar skills and weak evidence. |
+| All drafts | Inspect every item. Protected items cannot be approved. |
+
+**Compare source draft** shows GitHub wording. **Restore draft** restores the initial proposal.
+Word matching can miss meaning changes or flag paraphrases. Check names, claims, duplicates and up to three About examples.
+Keep your selected opening. You may change spacing and paragraphs. Use **Edit inputs** to change the selection.
+
+### Skills and links
+
+Studio checks public descriptions and topics. Verify actual implementation yourself. Ignore tests and helper scripts.
+Approve only skills you can demonstrate. Approve new skills first, then select them under Projects.
+Choose **Link skills only** to preserve descriptions. Keep URLs and existing links.
+Approve edited drafts again. Recheck affected projects after changing or skipping skills.
+
+### Correct decisions
+
+- **Undo last action** covers 40 changes. Continuous typing counts once. Comparing again clears history.
+- Both approval resets keep edits. Resetting a skill removes dependent proposals and reopens affected projects. Undo restores them.
+- **Skip all remaining** includes hidden pending drafts. Review counts and source notes first. It never approves drafts.
+
+### Finish without changes
+
+With no pending or approved drafts, **Review complete** shows skipped and protected counts.
+**Check decisions locally** verifies an empty selection against your import. It never rereads GitHub or LinkedIn.
+Undo a bulk skip or end the session. No handoff is needed.
+
+## Verify approved changes
+
+1. Choose **Verify selection**. Studio always contacts GitHub. It can reuse responses GitHub confirms are unchanged.
+2. Supply a fresh snapshot or manually recheck all four sections. A mismatch blocks manual confirmation.
+3. Supply a matching snapshot or choose **Back to review**, then **Edit inputs**. Profile changes reopen approvals.
+4. Apply only authorized changes separately. Preserve employment, dates, associations, education, credentials, contact details and unrelated fields.
+5. Keep projects missing from GitHub. Add and verify skills before linking them.
+6. Check each saved change on LinkedIn before ticking its box. Paste a final snapshot and investigate discrepancies.
+
+**Recover a missing section** merges fresh fragments only within the current check. Clear both boxes before a different check.
+Incomplete or invalid snapshots cannot confirm the profile.
+Checks ignore extra prose spacing and project or profile skill order. Preserve Featured and linked skill order.
+
+## Troubleshoot and close
+
+Retry failed checks without losing decisions. Studio retries temporary failures up to twice.
+Run `python3 -B studio.py --check` for access problems. Wait for GitHub’s indicated reset. Check page layout if failures persist.
+
+Studio warns after 28 idle minutes and clears the session after 30.
+Select **End session** when finished. If you closed the tab first, press Ctrl+C in the terminal.
+
+In a Git clone, run `python3 -B -m unittest discover -v` for offline tests. Install Node.js to include the browser handler test.

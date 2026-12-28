@@ -9,39 +9,34 @@ from pathlib import Path
 import re
 import secrets
 import time
-from urllib.request import Request, urlopen
+from network import PublicReader, ReviewScans, SourceError
 import webbrowser
 
-OWNER = HOME = ''
+API = 'https://api.github.com'
+OWNER = HOME = USER_URL = ''
 
 
 def configure(username):
-    global OWNER, HOME
+    global OWNER, HOME, USER_URL
     username = username.strip().removeprefix('@')
     if not re.fullmatch(r'(?!.*--)[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?', username):
         raise ValueError('Enter a GitHub username, for example octocat.')
     OWNER = username.lower()
     HOME = 'https://github.com/' + OWNER
+    USER_URL = f'{API}/users/{OWNER}'
 
 
-
-API = 'https://api.github.com'
 FIELDS = {'about', 'background', 'projects', 'featured', 'skills'}
 NAME = r'[A-Za-z0-9_.-]+'
 LIMIT = 2_000_000
+BRANCH_PART = re.compile(r'(?!\.)(?!.*\.lock$)[A-Za-z0-9_.-]+')
 
 
 class Stop(Exception):
     """Show only safe messages."""
 
 
-def read(url):
-    request = Request(url, headers={'Cache-Control': 'no-cache', 'User-Agent': 'ProfileReview/1'})
-    with urlopen(request, timeout=15) as response:
-        data = response.read(LIMIT + 1)
-        if response.geturl() != url or len(data) > LIMIT:
-            raise Stop('Check GitHub.')
-        return data.decode('utf-8')
+read = PublicReader(LIMIT)
 
 
 class Profile(HTMLParser):
@@ -52,9 +47,10 @@ class Profile(HTMLParser):
         self.count = 0
 
     def handle_data(self, data):
-        if data.strip() == 'Pinned':
+        data = data.strip()
+        if data == 'Pinned':
             self.pinned = True
-        if data.strip() == 'Popular repositories':
+        elif data == 'Popular repositories':
             self.popular = True
 
     def handle_starttag(self, tag, attrs):
@@ -73,51 +69,71 @@ class Profile(HTMLParser):
             self.in_pin = False
 
 
+def _page(fetch, offset, total):
+    url = f'{USER_URL}/repos?type=owner&sort=full_name&per_page=100&page={offset//100+1}'
+    batch = json.loads(fetch(url))
+    if len(batch) != min(100, total-offset):
+        raise Stop('Incomplete page. Scan again.')
+    for r in batch:
+        name = r['name']
+        if not all((r['private'] is False, r['owner']['login'].lower()==OWNER,
+                    re.fullmatch(NAME,name), name not in ('.','..'))):
+            raise Stop('Check repository ownership.')
+        yield name.lower(), r
+
 
 def inventory(fetch):
-    url = f'{API}/users/{OWNER}'
-    total = json.loads(fetch(url))['public_repos']
+    total = json.loads(fetch(USER_URL))['public_repos']
     rows = {}
     branch = None
     ids = set()
     for offset in range(0,total,100):
-        page = fetch(f'{url}/repos?type=owner&sort=full_name&per_page=100&page={offset//100+1}')
-        batch = json.loads(page)
-        if len(batch) != min(100,total-offset):
-            raise Stop('Incomplete page. Scan again.')
-        for r in batch:
+        for key, r in _page(fetch, offset, total):
             name = r['name']
-            key = name.lower()
-            if not all((r['private'] is False, r['owner']['login'].lower()==OWNER,
-                        re.fullmatch(NAME,name), key not in ('.','..'))):
-                raise Stop('Check repository ownership.')
             ids.add(r['id'])
             rows[key] = dict(id=r['id'], name=name, url=HOME+'/'+name, pushed=r['pushed_at'],
                              description=r['description'] or '', language=r.get('language'),
                              archived=r['archived'], fork=r['fork'], topics=r.get('topics',[]))
             if key == OWNER:
                 branch = r['default_branch']
-    final = json.loads(fetch(url))['public_repos']
-    if {len(ids),len(rows),final} != {total}:
+    if not (len(ids) == len(rows) == total):
         raise Stop('Inventory changed. Scan again.')
-    return rows, branch
+    return rows, branch, total
+
+
+def _profile_pins(html):
+    profile = Profile()
+    profile.feed(html)
+    if profile.pinned:
+        unique = {name.lower() for name in profile.pins}
+        if profile.count == len(unique) > 0:
+            return profile.pins
+    elif profile.popular:
+        return []
+    raise Stop('Check pins and profile branch.')
 
 
 def scan(fetch=read):
-    with ThreadPoolExecutor(2) as pool:
-        page = pool.submit(fetch,HOME)
-        rows, branch = inventory(fetch)
-        profile = Profile()
-        profile.feed(page.result())
-    pins = profile.pins if profile.pinned else []
-    if OWNER not in rows:
-        return arrange(rows, pins, '')
-    parts = branch.split('/')
-    valid = all(re.fullmatch(r'(?!\.)(?!.*\.lock$)[A-Za-z0-9_.-]+', part) for part in parts)
-    if not all((any((profile.pinned,profile.popular)), valid, '..' not in branch, not branch.endswith('.'),
-                any((not profile.pinned,0 < profile.count == len(set(map(str.lower, pins))))))):
-        raise Stop('Check pins and profile branch.')
-    md = fetch(f'https://raw.githubusercontent.com/{OWNER}/{OWNER}/refs/heads/{branch}/README.md')
+    # Keep both count checks on opposite sides of the repository pages.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        page = pool.submit(fetch, HOME)
+        rows, branch, total = inventory(fetch)
+        final = pool.submit(fetch, USER_URL)
+        if OWNER not in rows:
+            profile = Profile()
+            profile.feed(page.result())
+            if json.loads(final.result())['public_repos'] != total:
+                raise Stop('Inventory changed. Scan again.')
+            return arrange(rows, profile.pins if profile.pinned else [], '')
+        valid = all(BRANCH_PART.fullmatch(part) for part in branch.split('/'))
+        if not valid or '..' in branch or branch.endswith('.'):
+            raise Stop('Check pins and profile branch.')
+        url = f'https://raw.githubusercontent.com/{OWNER}/{OWNER}/refs/heads/{branch}/README.md'
+        readme = pool.submit(fetch, url)
+        pins = _profile_pins(page.result())
+        if json.loads(final.result())['public_repos'] != total:
+            raise Stop('Inventory changed. Scan again.')
+        md = readme.result()
     if not md.strip():
         raise Stop('Empty profile README.')
     return arrange(rows,pins,md)
@@ -188,6 +204,9 @@ def visible_block(lines, fence, comment):
     return fence, comment
 
 
+MARKER = re.compile(r'\\[\\`<]|<!--|`+')
+
+
 def visible_text(line, comment):
     parts = []
     start = 0
@@ -199,7 +218,7 @@ def visible_text(line, comment):
             start = end + 3
             comment = False
             continue
-        marker = re.compile(r'\\[\\`<]|<!--|`+').search(line, start)
+        marker = MARKER.search(line, start)
         if not marker:
             parts.append(line[start:])
             break
@@ -219,8 +238,7 @@ def visible_text(line, comment):
 
 
 def project_blocks(text):
-    normalized = text.replace('\r\n', '\n').replace('\r', '\n')
-    return re.split(r'\n[ \t]*\n', normalized)
+    return re.split(r'\n[ \t]*\n', re.sub(r'\r\n?', '\n', text))
 
 
 def arrange(rows,pins,md):
@@ -233,8 +251,9 @@ def arrange(rows,pins,md):
         if line.startswith('#'):
             section = line.strip('# ')
         for _, name in inline.findall(line):
-            groups.setdefault(name.lower(),[]).append(section)
-            positions.setdefault(section,[]).append(name.lower())
+            key = name.lower()
+            groups.setdefault(key, []).append(section)
+            positions.setdefault(section, []).append(key)
     order = dict.fromkeys(map(str.lower,pins),'Pinned')
     for key, labels in groups.items():
         order.setdefault(key,labels[0])
@@ -301,11 +320,8 @@ def skill_choices(skills):
 def skill_links(repo, available, current):
     from operator import itemgetter
     labels = re.findall(r'^Skill:[ \t]*([^\r\n]+)$', current, re.M | re.I)
-    linked = list(skill_choices('\n'.join(labels)).values())
-    used = set(map(skill_key, linked))
-    choices = available.copy() if used else available
-    for key in used:
-        choices.pop(key, None)
+    linked = skill_choices('\n'.join(labels))
+    choices = {key: value for key, value in available.items() if key not in linked}
     keys = list(map(skill_key, repo['topics']))
     description = skill_key(repo['description'])
     language = skill_key(repo['language'] or '')
@@ -318,14 +334,14 @@ def skill_links(repo, available, current):
             matches.append((keys.index(key), label))
         elif re.search(phrase, description):
             matches.append((len(keys), label))
-    limit = max(0, 5-len(used))
-    return dict(language=repo['language'], linked=linked, choices=list(choices.values()), limit=limit,
+    limit = max(0, 5-len(linked))
+    return dict(language=repo['language'], linked=list(linked.values()), choices=list(choices.values()), limit=limit,
                 suggested=list(map(itemgetter(1), sorted(matches)[:limit])))
 
 
 def cards(repos, data):
     about, work = data['about'], data['background']
-    if not all((work!='-', work in about)):
+    if work == '-' or work not in about:
         raise Stop('Select your professional opening in About.')
     result = []
     def add(section,title,before,after,url,note,locked=False):
@@ -333,17 +349,13 @@ def cards(repos, data):
                            url=url,note=note,locked=locked))
         return result[-1]
     active = [r for r in repos if r['group'] not in ('Unplaced','Profile page')]
-    if not active:
-        active = [r for r in repos if r['group'] == 'Unplaced']
     ranked = [r for r in active if all((r['group']!='Check placement',not r['archived'],not r['fork'],evidence(r)))]
     top = ranked[:3]
-    lines = [work,'I apply that experience in the tools I build.']
+    lines = [work, 'I apply that experience in the tools I build.']
     sources = []
     for r in top:
         sources.append(r['url'])
-        name = r['name'].replace('-',' ')
-        description = evidence(r)
-        lines.append(name+'\n'+description)
+        lines.append(r['name'].replace('-', ' ') + '\n' + evidence(r))
     lines.append('Explore my projects at '+HOME)
     add('About','Your work and your projects',about,'\n\n'.join(lines),HOME,
         'Check the examples against these sources.',not top)
@@ -416,7 +428,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if (self.headers.get('Host'),self.path) != (self.server.address,self.server.prefix):
             return self.reply(404, {})
-        self.reply(200, Path(__file__).with_name('index.html').read_bytes(), 'text/html')
+        root = Path(__file__).parent
+        page = (root / 'index.html').read_bytes()
+        for script in ('review.js', 'controls.js', 'insights.js'):
+            page = page.replace(('/* ' + script + ' */').encode(), (root / script).read_bytes())
+        self.reply(200, page, 'text/html')
 
     def do_POST(self):
         host = self.server.address
@@ -431,9 +447,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n))
             action = self.path[len(self.server.prefix):]
             if action != 'end':
-                result = {} if action == 'active' else evaluate(action, body, self.server.reader)
+                result = {} if action == 'active' else evaluate(action, body, lambda: self.server.scans.get(action, self.server.reader))
                 self.server.last = time.monotonic()
-        except Stop as exc:
+        except (Stop, SourceError) as exc:
             return self.reply(409, {'error':str(exc)})
         except Exception:
             return self.reply(503, {'error':'Check network access and GitHub limits.'})
@@ -449,6 +465,10 @@ class Handler(BaseHTTPRequestHandler):
 class LocalReview(ThreadingHTTPServer):
     def __init__(self, reader=scan):
         super().__init__(('127.0.0.1', 0), Handler)
+        self.scans = ReviewScans()
+        if reader is scan:
+            public = PublicReader(LIMIT)
+            reader = lambda: scan(public)
         self.reader = reader
         self.timeout = 0.5
         self.address = '127.0.0.1:'+str(self.server_port)
