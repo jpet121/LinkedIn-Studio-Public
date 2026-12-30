@@ -61,25 +61,25 @@ Choose **Load supplied sections only** to add available sections and their count
 Optional `associations` counts follow project order. Count each project’s links separately to locate omissions.
 Correct the flagged field without replacing the others.
 
-When all sections are complete, highlight your About opening. Choose **Use selected About text**.
+Studio protects the first About paragraph by default. To shorten it, highlight the opening words and choose **Use selected About text**.
 Confirm completeness and select **Compare with GitHub**. Comparison can reuse a scan for five minutes.
 
 ## Review drafts
 
 Dashboard counts reflect original priorities. Select a count to clear section and decision filters.
-The decision bar tracks approvals, skips and pending drafts.
+Unchanged items stay available without a pending decision. The decision bar tracks approvals, skips and pending drafts. Open **Bulk actions** to reset approvals or skip remaining drafts.
 
 | Dashboard | What to check |
 |---|---|
 | Recommended | Open **Ready to review**. Verify the evidence and your contribution. |
-| Optional | Check skills with one supporting description or substantial overlap with existing skills. |
+| Optional | Check narrower skills and possible additions to an existing Featured selection. GitHub pins alone do not determine what belongs there. |
 | Source notes | **New information** preserves your wording. Check quantities, limits, qualifications and formats. |
-| Unchanged | **Already optimized** and **No action needed** include preserved wording, similar skills and weak evidence. |
+| Unchanged | **Keep wording** and **No action needed** include preserved wording, similar skills and weak evidence. |
 | All drafts | Inspect every item. Protected items cannot be approved. |
 
-**Compare source draft** shows GitHub wording. **Restore draft** restores the initial proposal.
+For matched projects, **Compare source draft** shows GitHub wording. New entries may describe what a tool does without inferring authorship. Unchanged descriptions need an edit or a new skill link before approval. **Restore draft** restores the initial proposal.
 Word matching can miss meaning changes or flag paraphrases. Check names, claims, duplicates and up to three About examples.
-Keep your selected opening. You may change spacing and paragraphs. Use **Edit inputs** to change the selection.
+Studio preserves the complete About text. It can append examples to a short introduction. For a short introduction, check the suggested examples and GitHub link before approving. You may change spacing and paragraphs. Use **Edit inputs** to change the selection.
 
 ### Skills and links
 

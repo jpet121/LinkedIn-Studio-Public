@@ -1,3 +1,3 @@
 #!/bin/sh
-cd "$(dirname "$0")" || exit 1
+CDPATH="" cd "$(dirname "$0")" || exit 1
 exec python3 -B studio.py --open

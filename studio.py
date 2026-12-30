@@ -278,9 +278,7 @@ def evidence(r):
     s = ' '.join(r['description'].split())
     if not s or len(s)>310 or re.search(r'https?://|[<>\[\]]|\b(TODO|planned|coming soon|deprecated|prototype only)\b',s,re.I):
         return ''
-    if s.startswith('Turn ') and not re.search(r'\b(no|not|without|never)\b',s,re.I):
-        s = s.replace(' that let you ', '. You can ')
-    return s.rstrip('.')+'.'
+    return s if s.endswith(('!', '?')) else s.rstrip('.')+'.'
 
 
 def matches(text, r):
@@ -290,6 +288,7 @@ def matches(text, r):
     title = r'\b'+r'[\W_]+'.join(map(re.escape,re.findall('[a-z0-9]+',r['name'],re.I)))+r'\b'
     title = re.compile(title,re.I)
     link = re.compile(r'(?:\[[^]]*\]\()?(?:https?://|github\.com/)\S+',re.I)
+    label = display_title(r).casefold()
     found = []
     ambiguous = False
     blocks = project_blocks(text) if isinstance(text,str) else text
@@ -298,7 +297,8 @@ def matches(text, r):
             found.append(block)
             links = re.findall(r'github\.com/[\w.-]+/[\w.-]+',block,re.I)
             ambiguous |= len(links)!=1
-        elif title.search(block) and title.search(link.sub('',block)):
+        elif (title.search(link.sub('',block)) or
+              block.strip().split('\n',1)[0].strip().casefold() == label):
             found.append(block)
             ambiguous = True
     return '\n\n'.join(found), ambiguous or len(found)>1
@@ -339,9 +339,49 @@ def skill_links(repo, available, current):
                 suggested=list(map(itemgetter(1), sorted(matches)[:limit])))
 
 
+def display_title(repo):
+    # Keep the exact slug in URLs and matching, including visibility suffixes.
+    slug = repo['name']
+    return re.sub(r'[-_]public$', '', slug, flags=re.I).replace('-', ' ').replace('_', ' ').strip() or slug
+
+
+def skill_label(skill):
+    acronyms = {'csv', 'xml', 'json', 'pdf', 'html', 'sql', 'css', 'cli', 'api', 'ai', 'hcm'}
+    if not skill.islower():
+        return skill
+    return ' '.join(word.upper() if word in acronyms else word.capitalize() for word in skill.split())
+
+
+# Convert only unambiguous instruction patterns. Leave qualifiers and
+# unknown constructions intact. Never infer authorship from account ownership.
+def project_copy(text):
+    verbs = {'filter','split','run','find','create','compare','review','check',
+             'convert','export','import','generate','track','save','validate'}
+    def sentence(line):
+        first, _, rest = line.partition(' ')
+        if first.lower() not in verbs or not rest or first != first.capitalize():
+            return line
+        if re.search(r"\b(you|your|yourself|or|but|don't|do not)\b", rest, re.I):
+            return line
+        # A coordinated verb elsewhere in the sentence may have another subject.
+        if re.search(r'\b(and|then)\b', rest):
+            pair = re.fullmatch(r'and (\w+) (.+)', rest)
+            tail = re.fullmatch(r'(.+), then (\w+) (.+)', rest)
+            if pair and pair[1] in verbs and not re.search(r'\bthen\b',pair[2]):
+                rest = 'and '+pair[1]+'s '+pair[2]
+            elif tail and tail[2] in verbs and not re.search(r'\bthen\b',tail[1]):
+                rest = tail[1]+', then '+tail[2]+'s '+tail[3]
+            else:
+                return line
+        elif not re.match(r'(?:a|an|the|each|all|large|multiple|local)\b',rest):
+            return line
+        return first+'s '+rest
+    return ' '.join(sentence(line) for line in re.split(r'(?<=[.!?]) +',text))
+
+
 def cards(repos, data):
     about, work = data['about'], data['background']
-    if work == '-' or work not in about:
+    if work.strip() == '-' or not about.lstrip().startswith(work.lstrip()):
         raise Stop('Select your professional opening in About.')
     result = []
     def add(section,title,before,after,url,note,locked=False):
@@ -351,15 +391,19 @@ def cards(repos, data):
     active = [r for r in repos if r['group'] not in ('Unplaced','Profile page')]
     ranked = [r for r in active if all((r['group']!='Check placement',not r['archived'],not r['fork'],evidence(r)))]
     top = ranked[:3]
-    lines = [work, 'I apply that experience in the tools I build.']
-    sources = []
-    for r in top:
-        sources.append(r['url'])
-        lines.append(r['name'].replace('-', ' ') + '\n' + evidence(r))
-    lines.append('Explore my projects at '+HOME)
-    add('About','Your work and your projects',about,'\n\n'.join(lines),HOME,
-        'Check the examples against these sources.',not top)
-    result[0]['sources'] = sources
+    # Pin order is not evidence that a personal narrative needs replacing.
+    remaining = about.lstrip()[len(work.lstrip()):].strip()
+    preserve = (re.search(r"\b(?:I|my|we|our)\b", remaining, re.I)
+                or len(about.split()) >= 45 or '\n' in about.strip()
+                or HOME.casefold() in about.casefold()
+                or any(display_title(r).casefold() in about.casefold() for r in ranked))
+    examples = [] if preserve else top
+    lines = [about.rstrip()]
+    for r in examples:
+        lines.append(display_title(r) + '\n' + evidence(r))
+    draft = '\n\n'.join([*lines, HOME]) if examples else about
+    add('About','Selected projects' if examples else 'About',about,draft,HOME,'',not top)
+    result[0]['sources'] = [r['url'] for r in examples]
     result[0]['portfolio'] = bool(re.search(r'github\.com/'+OWNER+r'/?(?=$|[?#\s),])',data['featured'],re.I))
     project_cards(active, ranked, data, add)
     return result
@@ -372,15 +416,19 @@ def project_cards(active, ranked, data, add):
         current, unsure = matches(blocks,r)
         managed = re.search('connected app|sync automatically|cannot be edited|managed by|external app',current,re.I)
         locked = any((unsure, r not in ranked, managed))
-        note = ('Check for renamed entries. Keep dates and associations.',
-                'Check the source and match. Excluded from handoff.')[locked]
-        card = add('Projects',r['name'].replace('-',' '),current,evidence(r),r['url'],r['group']+' · '+note,locked)
+        note = 'Keep dates and existing associations.' if current else 'Check for a renamed entry.'
+        if locked:
+            note = 'Check the match manually. Excluded from approved drafts.'
+        text = evidence(r)
+        if not current and not locked:
+            text = project_copy(text)
+        card = add('Projects',display_title(r),current,text,r['url'],r['group']+' · '+note,locked)
         if not locked:
             card['skills'] = skill_links(r,available,current)
     featured = project_blocks(data['featured'])
     for r in ranked[:3]:
         if not matches(featured,r)[0]:
-            add('Featured',r['name'].replace('-',' '),'',evidence(r),r['url'],'Feature this project.')
+            add('Featured',display_title(r),'',project_copy(evidence(r)),r['url'],'')
     seen = set()
     lines = data['skills'].replace('-', ' ').lower().splitlines()
     skills = re.sub(r'[^\S\n]+', ' ', '\n'.join(lines))
@@ -392,7 +440,8 @@ def project_cards(active, ranked, data, add):
                     re.search(r'(?<![\w+#])'+re.escape(key)+r'(?![\w+#])',skills))):
                 continue
             seen.add(key)
-            add('Skills',skill,'',skill,r['url'],'Confirm you can demonstrate this GitHub topic or language.')
+            label = skill_label(skill)
+            add('Skills',label,'',label,r['url'],'')
             break
 
 def evaluate(action, body, reader=scan):

@@ -34,8 +34,8 @@ $('import').onclick=()=>{
   const parsed=JSON.parse(raw);
   expectedCounts=parsed.counts;associationCounts=parsed.associations||null;
   for(const [k,v] of Object.entries(p)){f[k].value=v;f[k].setCustomValidity('')}
-  f.background.value='';$('complete').checked=false;
-  checkProgress();$('snapshot').value='';$('importMsg').textContent='Counts match. Check the fields and select the opening words to protect.'
+  f.background.value='';syncOpening(f);$('complete').checked=false;
+  checkProgress();clearImport();$('complete').focus()
  }catch(e){$('importMsg').textContent=e.message}
 };
 function remember(editing=null){
@@ -70,14 +70,14 @@ function visibleDraft(d){
  (!$('decision').selectedIndex||d.state===$('decision').value)&&
  (q==='All'||q==='Unchanged'&&unchangedGroup(d)||q===d.category||q==='Recommended'&&d.category==='Ready to review'||q==='Links'&&d.links.length>0)
 }
-const unchangedGroup=d=>['Already optimized','No action needed'].includes(d.category);
+const unchangedGroup=d=>['Keep wording','No action needed'].includes(d.category);
 function updateSummary(){
  const totals={};
  for(const {category} of drafts)totals[category]=(totals[category]||0)+1;
  const n=q=>totals[q]||0;
  const ready=n('Ready to review'),news=n('New information'),optional=n('Optional'),locked=n('Protected');
  const groups=[['Recommended','Recommended',ready],['Optional','Optional',optional],
-  ['New information','Source notes',news],['Unchanged','Unchanged',n('Already optimized')+n('No action needed')],
+  ['New information','Source notes',news],['Unchanged','Unchanged',n('Keep wording')+n('No action needed')],
   ['Protected','Protected',locked],['All','All drafts',drafts.length]];
  const dashboard=$('dashboard');
  dashboard.replaceChildren();
@@ -94,7 +94,7 @@ function updateSummary(){
   dashboard.append(button)
  }
  $('statusLine').textContent=ready||news||optional||locked?
-  ready+' ready to review. Source notes flag possible differences without proposing a rewrite.':
+  news&&$('scope').value==='New information'?'Your wording stays in place. Check the differences below.':'':
   'Your profile is up to date for the sources checked.'
 }
 function completion(n){
@@ -102,12 +102,12 @@ function completion(n){
  $('finish').hidden=!done;
  $('check').hidden=done;
  if(!done){$('outcome').textContent=$('localResult').textContent='';return}
- const summary=repos.length+' repositories scanned · '+drafts.length+' drafts · '+n.Skipped+' skipped · '+n.Protected+' protected · 0 approved. No publication required.';
+ const summary=repos.length+' repositories scanned · '+drafts.length+' drafts · '+n.Unchanged+' unchanged · '+n.Skipped+' skipped · '+n.Protected+' protected · 0 approved. No publication required.';
  if($('outcome').textContent!==summary)$('localResult').textContent='';
  $('outcome').textContent=summary
 }
 $('localCheck').onclick=()=>{
- const closed=drafts.every(d=>d.state===(d.original.locked?'Protected':'Skipped'));
+ const closed=drafts.every(d=>d.original.locked?d.state==='Protected':['Skipped','Unchanged'].includes(d.state));
  const approvals=selected();
  const clean=closed&&!approvals.length&&!differences(source,expectedProfile(source,approvals)).length;
  $('localResult').textContent=clean?
@@ -122,7 +122,7 @@ function showDiff(node,d){
  node.replaceChildren();
  if(d.only){node.textContent='Description stays unchanged.';return}
  const prior=c.section==='Projects'?projectText(c.before):c.before;
- if(!prior){node.textContent='New entry';return}
+ if(!prior){node.textContent='New description';return}
  const a=compact(prior).split(' '),b=compact(d.text).split(' ');
  let i=0,j=0;
  while(i<a.length&&a[i]===b[i])i++;

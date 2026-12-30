@@ -20,7 +20,7 @@ function proposedLinks(c,repo){
  if(!c.skills?.limit)return [];
  const chosen=[];
  const options=c.skills.choices.map(name=>({name,score:signal(name,repo)[0]}))
-  .filter(x=>x.score&&!weak.has(skillKey(x.name))).sort((a,b)=>b.score-a.score);
+  .filter(x=>x.score&&!weak.has(skillKey(x.name))&&!formats.has(skillKey(x.name))).sort((a,b)=>b.score-a.score);
  for(const {name} of options){
   if(!equivalent(name,[...c.skills.linked,...chosen]))chosen.push(name);
   if(chosen.length===c.skills.limit)break
@@ -29,13 +29,19 @@ function proposedLinks(c,repo){
 }
 function sortDraft(d,values,repo){
  const c=d.original;
- [d.queue,d.why]=classify(d,values,repo);
- if(c.locked){d.category='Protected';return d}
+ if(c.locked){d.category='Protected';d.why='No automatic changes.';return d}
+ if(c.section==='Featured'&&values.featured.trim()!=='-'){
+  d.category='Optional';
+  d.why='You already have a Featured selection. Would this add a different example of your work?';
+  return d
+ }
  if(c.section==='Skills'){
-  const skip=equivalent(d.text,linesOf(values.skills))||weak.has(skillKey(d.text));
+  const key=skillKey(d.text),match=equivalent(d.text,linesOf(values.skills));
   d.rank=0;
   d.category='No action needed';
-  if(skip)return d;
+  if(match){d.why='Already covered by '+match+'.';return d}
+  if(formats.has(key)){d.why='A file format alone does not establish a separate skill.';return d}
+  if(weak.has(key)){d.why='This repository tag is too broad to recommend.';return d}
   const [score,reason]=signal(d.text,repo);
   if(!score){d.why=reason;return d}
   const [rank,value]=skillValue(d.text,values,score);
@@ -45,16 +51,21 @@ function sortDraft(d,values,repo){
   return d
  }
  const unchanged=c.before&&compact(c.section==='Projects'?projectText(c.before):c.before)===compact(d.text);
- // Ignore the sentence split introduced by the draft generator.
+ // Recognize wording from earlier Studio drafts.
  const editorial=s=>compact(s).replaceAll(' that let you ','. You can ');
  const news=d.keep&&editorial(c.after)!==editorial(d.keep)&&factDelta(d.keep,c.after,c.title);
  if(unchanged){
-  d.category=d.links.length?'Ready to review':news?'New information':'Already optimized';
+  d.category=d.links.length?'Ready to review':news?'New information':'Keep wording';
   if(news){
-   d.why='Keep LinkedIn wording. '+news+'. No rewrite proposed.'
+   d.why=news
   }else if(d.links.length)d.why='Keep LinkedIn wording. Check the suggested links.'
   else d.why='Keep the current wording. No change proposed.'
- }else d.category='Ready to review';
+ }else{
+  d.category='Ready to review';
+  d.why=c.section==='About'?'Check the examples below your introduction.':
+   c.section==='Featured'?'Consider this project for your empty Featured section.':
+   c.before?'Review the project description.':'No matching LinkedIn project.'
+ }
  return d
 }
 function wholeSnapshot(values){
@@ -122,10 +133,11 @@ function checkProgress(){
  const form=$('profile').elements;
  const values=Object.fromEntries(sections.map(k=>[k,form[k].value]));
  const p=wholeSnapshot(values),problems=[];
+ const missing=sections.some(k=>!values[k].trim());
  const summary=sections.map(k=>{
-  if(!values[k].trim()){problems.push(k+' missing');return k+' · missing'}
+  if(!values[k].trim())return names[k]+' · missing'
   if(k==='about')return 'About · '+values.about.length+' characters';
-  return k+' · '+p.counts[k]
+  return names[k]+' · '+p.counts[k]
  });
  summary.push('links · '+p.counts.links);
  for(const [key,n] of Object.entries(expectedCounts)){
@@ -136,11 +148,11 @@ function checkProgress(){
    const gaps=associationGaps({...p,associations:associationCounts});
    if(gaps.length)problems.push('Check links for '+gaps.join(', '))
   }
-  if(sections.every(k=>values[k].trim()))parseSnapshot(JSON.stringify(p))
+  if(!missing)parseSnapshot(JSON.stringify(p))
  }catch(e){problems.push(e.message)}
- $('progress').textContent=summary.join('   /   ')+'\n'+(problems.join('\n')||'All sections present. Confirm completeness on LinkedIn.');
- $('submit').disabled=problems.length>0;
- return !problems.length
+ $('progress').textContent=[summary.join('  ·  '),...problems].join('\n');
+ $('submit').disabled=missing||problems.length>0;
+ return !$('submit').disabled
 }
 // Allow incomplete totals here. The progress display blocks comparison
 // until the actual counts and the imported skill list agree.
@@ -169,7 +181,7 @@ function mergeSections(){
     const v=sectionText(k,data[k],counts);
     if(form[k].value&&form[k].value!==v&&!confirm('Replace the current '+k+' field?'))continue;
     form[k].value=v;form[k].setCustomValidity('');
-    if(k==='about'&&!v.includes(form.background.value))form.background.value='';
+    if(k==='about')syncOpening(form);
     if(k!=='about')expectedCounts[k]=counts[k];
     if(k==='projects'){expectedCounts.links=counts.links;associationCounts=data.associations||null}
     good.push(k)
@@ -262,10 +274,13 @@ function factDelta(before,after,title=''){
  const oldUnits=amounts(before),newUnits=amounts(after);
  if(oldUnits!==newUnits)return 'Check quantities and units · '+(oldUnits||'none')+' → '+(newUnits||'none');
  const a=constraints(before),b=constraints(after);
- if(a.join('|')!==b.join('|'))return 'Check limits, scope or qualifications · '+(a.join(', ')||'none')+' → '+(b.join(', ')||'none');
+ if(a.join('|')!==b.join('|'))return 'Check the scope of the GitHub description. “'+after+'”';
  const known=concepts(meaning(before+' '+title)),next=concepts(meaning(after));
  const added=[...next].filter(x=>!known.has(x));
- if(added.length)return 'Check source details · '+added.slice(0,8).join(', ');
+ if(added.length){
+  const sentence=after.split(/(?<=[.!?])\s+/).find(line=>concepts(meaning(line)).has(added[0]));
+  return 'GitHub also says “'+(sentence||after)+'”'
+ }
  // Reordered roles can reverse a conversion even with identical vocabulary.
  const direction=s=>meaning(s).match(/\b(?:from|to|into|versus|instead of)\s+(?:pdfs?|csv|json|xml|html|markdown|xlsx?|docx?|png|jpeg|sql|yaml|text|office)\b/g)?.map(x=>x.replace(/^into /,'to ')).join('|');
  if(direction(before)!==direction(after))return 'Check direction or scope in the source'

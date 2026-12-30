@@ -8,6 +8,7 @@ const equivalents=new Map([
  ['build quality','software testing'],['codex context','codex'],['codex instructions','codex'],
  ['nlp','natural language processing (nlp)'],['ai','artificial intelligence (ai)']
 ]);
+const formats=new Set(['csv','json','xml','pdf','xlsx','docx','png','jpeg','yaml']);
 const weak=new Set('review|evidence|events|implementation|developer tools|approval|handoff|decision making|optimization|cleanup|audit|delivery|planning|design|testing|validation|verification'.split('|'));
 function equivalent(name,skills){
  const key=skillKey(name),meaning=equivalents.get(key)||key;
@@ -72,8 +73,6 @@ function projectText(s){
  const a=linesOf(s).filter(x=>!metadata(x));
  return a.slice(a.length>1?1:0).join('\n')
 }
-// Compare fresh snapshots without saving profile history. Only defer a rewrite
-// when the source vocabulary is covered and LinkedIn adds context.
 const filler=new Set('a an the of for with to and in by your you what it into that this before use'.split(' '));
 const variants=new Map(Object.entries({
  check:'verify',committing:'commit',commitments:'commit',guides:'documentation',
@@ -85,50 +84,9 @@ function concepts(text){
   .filter(x=>!filler.has(x)).map(x=>variants.get(x)||x))
 }
 function wording(c){
- if(c.locked||!c.before||!['About','Projects'].includes(c.section))return;
- const about=c.section==='About';
- const current=about?c.before:projectText(c.before);
- if(!current||compact(current)===compact(c.after))return;
- const old=concepts(current),source=concepts(c.after);
- const shared=[...source].filter(x=>old.has(x)).length;
- const extra=old.size-shared;
- if(shared<5||shared/source.size<0.5||extra<1)return;
- if(about){
-  const examples=c.sources||[];
-  if(!examples.length||!examples.every(url=>compact(current.toLowerCase()).includes(url.split('/').pop().replace(/-/g,' ').toLowerCase())))return
- }
- // Keep changed numbers, qualifications and unfamiliar terms in active review.
- const sensitive=s=>s.toLowerCase().match(/\d+(?:[.,]\d+)*%?|\b(?:no|not|never|without|only|except|requires?|can|cannot|may|must|up to|at least)\b/g)?.join(' ');
- const covered=shared===source.size&&sensitive(current)===sensitive(c.after);
- return {current,covered}
-}
-function classify(d,profile,repo){
- const c=d.original;
- if(c.locked)return ['Protected','Ambiguous or unsupported source. Check it manually.']
- if(c.section==='Skills'){
-  const match=equivalent(c.title,linesOf(profile.skills));
-  if(match)return ['Later','Similar existing skill · '+match]
-  if(weak.has(skillKey(c.title)))return ['Later','Broad repository tag. Check whether a more specific skill fits.']
-  const evidence=skillKey(repo?.description||'').includes(skillKey(c.title));
-  if(!evidence)return ['Later','Language or topic only. Confirm personal experience first.']
-  return ['Review','Named in the repository description. Confirm you can demonstrate it.']
- }
- const match=wording(c);
- if(match){
-  if(!match.covered)return ['Review','LinkedIn has details worth keeping. Check the source for changes before editing.']
-  if(d.links.length)return ['Links','Keep the more detailed LinkedIn description. Review the skill links.']
-  return ['Later','LinkedIn already covers the source terms and adds detail.']
- }
- if(c.section==='Projects'){
-  if(!c.before)return ['Review','No matching project link. Check for a renamed entry before adding it.']
-  if(compact(projectText(c.before))===compact(c.after)){
-   if(d.links.length)return ['Links','Description matches. Only the suggested skill links need review.']
-   return ['Later','Description matches and no new links are suggested.']
-  }
-  return ['Review','Repository wording differs. Keep useful details from your current description.']
- }
- if(compact(c.before)===compact(c.after))return ['Later','The wording already matches.']
- return ['Review',c.section==='About'?'Check the examples and the protected opening.':'This project is missing from Featured.']
+ if(c.locked||c.section!=='Projects'||!c.before)return;
+ const current=projectText(c.before);
+ if(current&&compact(current)!==compact(c.after))return {current}
 }
 function differences(a,b){
  return audit(a,b)

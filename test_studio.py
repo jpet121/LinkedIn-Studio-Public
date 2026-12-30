@@ -236,7 +236,7 @@ class Review(unittest.TestCase):
     def test_separate_skills(self):
         for newline in ('\n', '\r\n', '\r'):
             self.data['skills'] = newline.join(['Python', 'Data', 'Checks'])
-            self.assertEqual([c['title'] for c in self.build() if c['section']=='Skills'], ['data checks'])
+            self.assertEqual([c['title'] for c in self.build() if c['section']=='Skills'], ['Data Checks'])
         self.data['skills'] = 'Python\nData  Checks'
         self.assertFalse(any(c['section']=='Skills' for c in self.build()))
 
@@ -286,6 +286,16 @@ class Review(unittest.TestCase):
     def build(self):
         return s.cards(self.live['repos'], self.data)
 
+    def test_about_uses_only_selected_opening_and_sources(self):
+        description = 'Turn logs into tables that let you compare runs.'
+        self.live['repos'][0]['description'] = description
+        about = self.build()[0]
+        self.assertEqual(about['after'].split('\n\n'), [
+            self.data['about'], 'Demo 1\n' + description,
+            'Demo 2\nCheck records for Demo-2.',
+            'Demo 3\nCheck records for Demo-3.', s.HOME])
+        self.assertEqual(about['before'], self.data['about'])
+
     def test_paging_and_removal(self):
         a = s.scan(fixture())
         b = s.scan(fixture(207, omit=51))
@@ -298,9 +308,70 @@ class Review(unittest.TestCase):
         self.assertEqual(other['repos'][2]['group'], 'Operations')
         a, b = self.build()[0]['after'], s.cards(other['repos'], self.data)[0]['after']
         self.assertTrue(a.startswith(self.data['background']))
-        self.assertNotIn('Old example', a)
+        self.assertTrue(a.startswith(self.data['about']))
         self.assertLess(a.index('Demo 1'), a.index('Demo 2'))
         self.assertGreater(b.index('Demo 1'), b.index('Demo 2'))
+
+    def test_personal_about_survives_pin_changes(self):
+        for tail in ('\n\nMy role is to set the acceptance tests.', ' I design the tests.', ' '+s.HOME):
+            self.data['about'] = self.data['background'] + tail
+            for pins in [('Demo-2', 'Demo-1'), ('Demo-1', 'Demo-3')]:
+                item = s.cards(s.scan(fixture(6, pins))['repos'], self.data)[0]
+                self.assertEqual(item['after'], self.data['about'])
+
+    def test_terse_personal_statement(self):
+        self.data['about'] = 'I teach software teams. Led 12 launches.'
+        self.assertTrue(self.build()[0]['after'].startswith(self.data['about']))
+
+    def test_neutral_project_copy(self):
+        self.assertEqual(s.project_copy('Filter and split files on Windows.'),
+                         'Filters and splits files on Windows.')
+        for phrase in ['Do not run online.', 'Review your data.', 'May require Windows.', 'Run tests or stop.']:
+            self.assertEqual(s.project_copy(phrase), phrase)
+
+    def test_shortened_public_title_is_protected(self):
+        self.assertTrue(s.matches('Audit Tools\nExisting work', {'name':'Audit-Tools-Public'})[1])
+
+    def test_editorial_labels(self):
+        self.assertEqual(s.display_title({'name':'Audit-Tools-Public'}), 'Audit Tools')
+        self.assertEqual(s.display_title({'name':'Public-Data'}), 'Public Data')
+        self.assertEqual(s.skill_label('csv'), 'CSV')
+        self.assertEqual(s.skill_label('document conversion'), 'Document Conversion')
+        self.assertEqual(s.skill_label('JavaScript'), 'JavaScript')
+
+    def test_review_priorities(self):
+        import shutil
+        import subprocess
+        if not shutil.which('node'):
+            self.skipTest('Requires Node for review rules')
+        folder = Path(s.__file__).parent
+        rules = (folder/'review.js').read_text(encoding='utf8')
+        insights = (folder/'insights.js').read_text(encoding='utf8')
+        rules += '\n'+insights[:insights.index('function wholeSnapshot')]+insights[insights.index('function meaning'):]
+        rules += """
+        const assert=require('node:assert/strict');
+        const profile={skills:'Python'};
+        const repo={description:'Read CSV tables.',topics:['csv']};
+        const skill={section:'Skills',title:'CSV'};
+        assert.equal(sortDraft({original:skill,text:'CSV'},profile,repo).category,'No action needed');
+        const c={section:'Projects',title:'Tables',before:'Tables\\nI built this parser to check payroll records.',after:'Read tables on Windows and Linux.'};
+        const keep=wording(c).current;
+        assert.equal(keep,'I built this parser to check payroll records.');
+        assert.equal(sortDraft({original:c,text:keep,keep,links:[]},profile,repo).category,'New information');
+        assert.equal(wording({...c,before:''}),undefined);
+        const f={section:'Featured',before:'',after:'A useful tool.'};
+        const feature=featured=>sortDraft({original:f,text:f.after,links:[]},{featured},repo);
+        assert.equal(feature('Existing selection').category,'Optional');
+        assert.equal(feature('-').category,'Ready to review');
+        assert.equal(wording({...c,before:'Tables\\nOffline only.'}).current,'Offline only.');
+        assert.ok(factDelta('Supports 5 files.','Supports 50 files.'));
+        assert.ok(factDelta('Runs offline.','Requires a network.'));
+        assert.throws(()=>parseSnapshot('{}'));
+        assert.throws(()=>parseSnapshot(JSON.stringify({about:'Bio',projects:[],skills:[],featured:[],
+          counts:{projects:1,featured:0,skills:0,links:0}})));
+        assert.equal(sortDraft({original:{...c,locked:true}},profile,repo).category,'Protected');
+        """
+        subprocess.run(['node','-e',rules],check=True,timeout=60)
 
     def test_recreated(self):
         fetch=fixture(6)

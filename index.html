@@ -19,8 +19,15 @@ button:hover{box-shadow:0 1px 6px #102e3d33;border-color:#007765}button.primary{
 button.dark{background:transparent;border-color:#78939e;color:white}button:disabled{opacity:.55;cursor:default}
 .panel,details{background:white;padding:clamp(16px,3vw,30px);border:1px solid #d8e1e1;border-radius:16px;margin:20px 0;box-shadow:0 3px 7px #102e3d04}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:18px 0}
-.grid>*{min-width:0}.hero{padding:clamp(22px,5vw,64px);background:linear-gradient(120deg,#fff 30%,#d9f3eb)}
-.hero p{margin:20px 0 28px;max-width:58ch}
+.grid>*{min-width:0}
+.hero{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:clamp(24px,5vw,64px);padding:clamp(22px,5vw,62px)}
+.hero h1{font-size:clamp(30px,4vw,50px)}
+.hero p{margin:20px 0 28px;max-width:42ch;font-size:18px}
+.hero button{padding:13px 24px}
+aside{background:#eaf5f1;border-radius:12px;padding:24px;color:#123e39}
+aside h2{font-size:19px}dl{margin:0}dt{font-weight:700;padding-top:10px;border-top:1px solid #cfdfda}
+dd{margin:0 0 10px;font-size:14px;color:#3c5f5b}dd:last-child{margin:0}
+.session{text-align:center;margin:auto;font-size:14px}
 .tag,small{font-size:13px;font-weight:650}.tag{display:inline-block;color:#005e50;background:#e0f4ee;padding:5px 11px;border-radius:20px}
 label{display:block;font-weight:650;margin:13px 0}textarea,input{width:100%;background:#fbfcfc;border:1px solid #a8bbbf;border-radius:8px;padding:12px;display:block;margin-top:6px;font-weight:400}
 textarea{resize:vertical;line-height:1.55}summary{cursor:pointer;font-weight:700}a{color:#006453}
@@ -42,23 +49,92 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 #tools{padding:12px 0}select{max-width:100%}input[type=checkbox]{accent-color:#00695a}
 @media(max-width:850px){#bar{position:static}.grid{grid-template-columns:1fr}}
 #dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px;margin:12px 0}
-#dashboard button{text-align:left;padding:12px}
+#dashboard button{text-align:left}
 #dashboard button[aria-pressed=true]{background:#103c48;color:white}
-#dashboard b{display:block;font-size:24px}
+
 #finish{border-left:5px solid #008371}#localResult{margin-top:10px}
+h1[tabindex="-1"]:focus{outline:none}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+nav span{border-color:#d8e1e1;white-space:nowrap}
+#profile,#verify,#handoff{max-width:860px;margin:auto}
+#inventory,#importer,article details,details details{padding:13px 18px;border-radius:10px}
+#inventory{margin:0 auto 24px;max-width:860px}
+summary{color:#145c54;font-size:15px}
+details[open]>summary{margin-bottom:10px}
+#fields label{margin:22px 0 0}#fields label:first-child{margin-top:0}
+label small{display:block;font-weight:400;color:#47616c;font-size:14px}
+#progress{margin-top:22px;background:#eef6f4;font-size:14px}
+#tools details{margin:0;padding:9px 14px;border-radius:9px}
+#tools{align-items:flex-start}
+#bar{border-top:1px solid #d2dede}
+article h2{margin-top:10px}article .grid label{margin:0}
+article .row:last-child{margin-top:15px}
+button.primary:enabled:hover{background:#005246}
+textarea:focus,input:focus{background:white}
+@media(max-width:850px){.hero{grid-template-columns:1fr}#dashboard{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){
+ header>div{gap:7px}strong{font-size:16px}header button{font-size:13px}
+ nav span{font-size:11px}nav span b{display:none}
+ #dashboard{grid-template-columns:repeat(2,1fr)}
+ #dashboard button{font-size:13px}
+
+ #dashboard button:last-child:nth-child(odd){grid-column:span 2}
+ main{padding-top:16px}nav,#inventory{margin-bottom:16px}
+ #review>p{font-size:14px}#tools{padding:0 0 10px}
+ #tools button,#tools summary{font-size:13px}
+ .hero h1 br{display:none}.hero p{font-size:16px}
+ #bar>*{flex:1 1 130px}
+}
+#review article{padding:clamp(16px,2.4vw,28px);border-radius:12px;box-shadow:none}
+article .row a{font-size:14px;text-underline-offset:3px}
+article .context{display:block;margin:0 0 14px;color:#526773;font-weight:500}
+#review>h1{font-size:clamp(27px,3vw,36px);margin-bottom:6px}
+#review>p{margin-bottom:8px}
+#review #dashboard{margin:8px 0}
+#dashboard b{display:inline;margin-right:8px;font-size:18px}
+#dashboard button{padding:9px 10px}
+#inventory:has(+ #profile[hidden]){max-width:none;margin-bottom:14px}
+#tools{padding:4px 0 8px}
+#bar{padding:8px 0}
+#tools button,#tools details{font-size:14px;padding:7px 11px}
+#cards article:first-child{margin-top:12px}
+@media(min-width:1000px){
+ #review>h1{display:inline-block;margin-right:18px}
+ #review>p{display:inline;font-size:15px}
+}
+article .single{margin:16px 0}
+article .single textarea{min-height:6em}
+article textarea{background:white;border-color:#65938a}
+article .copy{line-height:1.6}
+article .skillsBox{background:#f2f7f6;padding:12px 16px}
+article .skillsBox p{font-size:14px;margin:5px 0}
+article .skillsBox button{margin:4px 8px 4px 0}
+article .skillsBox select{margin:4px 0}
+article .row:last-child{border-top:1px solid #dbe6e3;padding-top:16px}
+#bar:focus-within{z-index:2}
+@media(min-width:851px){#cards :focus{scroll-margin-top:155px}}
+@media(max-width:560px){#dashboard b{font-size:15px;margin-right:5px}#dashboard button{padding:6px}article .row{gap:8px}article .row button{font-size:14px}}
+@media(forced-colors:active){#dashboard button[aria-pressed=true],nav .on{outline:2px solid Highlight}}
 </style>
 <header><div><span class="logo">LS</span><strong>LinkedIn Studio</strong><small>Private review</small><button class="dark push" id="end">End session</button></div></header>
 <main>
-<nav aria-label="Progress"><span>01 · Scan</span><span>02 · Profile</span><span>03 · Review</span><span>04 · Verify</span><span>05 · Handoff</span></nav>
+<nav aria-label="Progress"><span><b>01 · </b>Scan</span><span><b>02 · </b>Profile</span><span><b>03 · </b>Review</span><span><b>04 · </b>Verify</span><span><b>05 · </b>Drafts</span></nav>
 <div hidden id="warning" role="alert">Session clears in two minutes. <button id="extend">Keep working</button></div>
 <div id="notice" role="status"></div>
 <div id="start">
-<section class="panel hero"><p class="tag">Read-only · One session</p>
-<h1>Bring your GitHub work<br>to LinkedIn.</h1>
-<p>Keep your professional background. Choose which public projects to show.</p>
-<button class="primary" id="scan">Scan GitHub →</button></section>
-<div class="grid"><div><h2>You control every draft</h2><p>Review About, Projects, Featured and Skills. Employment stays outside this workflow. Nothing here publishes to LinkedIn.</p></div>
-<div><h2>Start fresh every time</h2><p>Keep this tab open. Reload or end the session to clear all drafts.</p></div></div>
+<section class="panel hero">
+<div>
+<h1>Which projects belong <br>on your profile?</h1>
+<p>Compare your LinkedIn profile with your public GitHub projects. Choose which changes to keep.</p>
+<button class="primary" id="scan">Scan GitHub →</button>
+</div>
+<aside><h2>What you’ll review</h2>
+<dl><dt>About</dt><dd>Your opening and project examples</dd>
+<dt>Projects</dt><dd>Descriptions and linked skills</dd>
+<dt>Featured</dt><dd>Projects worth highlighting</dd>
+<dt>Skills</dt><dd>Tools and languages you’ve used</dd></dl></aside>
+</section>
+<p class="session">Studio never posts to LinkedIn. Reloading this tab or ending the session clears your drafts.</p>
 </div>
 <details id="inventory" hidden><summary id="total"></summary>
 <input id="query" type="search" aria-label="Filter repositories" placeholder="Filter by repository or group" autocomplete="off">
@@ -66,29 +142,27 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 <form id="profile" method="post" autocomplete="off" hidden>
 <h1 id="heading"></h1>
 <details id="importer"><summary>Import a structured profile</summary>
-<p>Ask Codex for one JSON object from the four expanded sections. Supply counts from the original lists, including the total project skill links. Use one string per item. Use empty arrays only for confirmed empty lists. Never include login or employment data.</p>
+<p>Paste the four expanded sections in this format. Count items and skill links on LinkedIn first. Use [] only for an empty list.</p>
+<details><summary>JSON example and partial imports</summary>
 <pre class="copy">{"about":"I design tools.","projects":["Demo\nBuild tools.\nhttps://github.com/octocat/Demo\nSkill: Python"],"featured":[],"skills":["Python"],"counts":{"projects":1,"featured":0,"skills":1,"links":1}}</pre>
-<label>Profile JSON<textarea id="snapshot" rows="4" spellcheck="false"></textarea></label>
+<p>For a partial import, include only the sections you have and their counts. For Projects, include the link total. Optionally add "associations" with one link count per project in order, for example [4, 3]. Fix missing links directly in the Projects field.</p></details><label>Profile JSON<textarea id="snapshot" rows="4" spellcheck="false"></textarea></label>
 <button type="button" id="import">Check and fill fields</button> <button type="button" id="merge">Load supplied sections only</button>
-<p>For a partial import, include only the sections you have and their counts. For Projects, include the link total. Optionally add "associations" with one link count per project in order, for example [4, 3]. Fix missing links directly in the Projects field.</p><p role="status" id="importMsg"></p></details><p id="hint"></p>
+<p role="status" id="importMsg"></p></details><p id="hint"></p>
 <section class="panel">
-<p>Expand each section on LinkedIn and paste its full current text with repository links. Enter "-" only if the section is empty. Leave out Experience, private details and account information.</p>
-<details><summary>Get help from Codex or an operator</summary>
-<p>Ask Codex to read these four sections and fill this form. Leave LinkedIn unchanged.</p>
-<p>Request a fresh read for verification. Keep credentials private. Check your assistant’s history settings.</p></details>
-<p>List one profile skill per line. Under each project, include each existing link on a separate line as <b>Skill: Python</b>. Keep all existing skills.</p><div class="delta" role="status" id="progress"></div><div id="fields"></div>
+<div id="fields"></div>
+<div class="delta" role="status" id="progress"></div>
 <label><input id="complete" type="checkbox" required>I checked the signed-in profile. These four sections are complete and current.</label>
-<p>Stop if any section is incomplete.</p>
+
 <button class="primary" id="submit"></button> <button type="button" id="cancel" hidden>Cancel edits</button></section></form>
-<section id="review" hidden><h1>Review your drafts</h1><p>Approve skills first. Select them under Projects. Add the skills on LinkedIn before linking them to projects. Approve edited drafts again.</p>
+<section id="review" hidden><h1>Review your drafts</h1><p>Approve new skills before linking them. Editing a draft clears its approval.</p>
 <section id="finish" hidden class="panel">
 <h2>Review complete</h2><p id="outcome"></p>
 <button id="localCheck">Check decisions locally</button>
 <p id="localResult" role="status"></p></section>
 <div id="dashboard" role="group" aria-label="Draft priorities"></div>
 <div id="statusLine" role="status"></div>
-<div id="tools" class="row"><button id="undo">Undo last action</button><button id="resetSome">Reset selected approvals</button><button id="skipRest">Skip all remaining</button><button id="resetAll">Reset all approvals</button></div>
-<div id="bar" class="row"><select aria-label="Filter drafts" id="filter"></select><select id="scope" aria-label="Review queue"><option value="Recommended">Ready to review</option><option>Optional</option><option>Unchanged</option><option>All</option><option>New information</option><option>Already optimized</option><option>No action needed</option><option>Links</option><option>Protected</option></select>
+<div id="tools" class="row"><button id="undo">Undo last action</button><details><summary>Bulk actions</summary><div class="row"><button id="resetSome">Reset selected approvals</button><button id="skipRest">Skip all remaining</button><button id="resetAll">Reset all approvals</button></div></details></div>
+<div id="bar" class="row"><select aria-label="Filter drafts" id="filter"></select><select id="scope" aria-label="Review queue"><option value="Recommended">Ready to review</option><option>Optional</option><option>Unchanged</option><option>All</option><option>New information</option><option>Keep wording</option><option>No action needed</option><option>Links</option><option>Protected</option></select>
 <select id="decision" aria-label="Decision"><option>Any status</option><option>Pending</option><option>Approved</option><option>Skipped</option></select>
 <small id="count" aria-live="polite"></small>
 <button id="revise" class="push">Edit inputs</button><button id="check" class="primary">Verify selection →</button></div>
@@ -98,16 +172,16 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 <p id="summary"></p>
 <div class="panel">
 <p id="githubState" role="status"></p>
-<p>LinkedIn · Using the profile you reviewed in this session. The app cannot read LinkedIn directly.</p>
-<p>If your profile changed, return to review and update only the changed fields.</p>
+<h2>Does your profile still match?</h2>
+<p>Studio can’t read LinkedIn. Recheck all four sections manually or paste fresh profile JSON. If anything changed, go back and edit your inputs.</p>
 <label>Fresh profile JSON<textarea id="fresh" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
 <button id="compareFresh">Check fresh profile</button><p id="freshMsg" role="status"></p>
 <label><input type="checkbox" id="manual">I rechecked all four sections manually and they still match.</label>
-<button id="back">Back to review</button> <button class="primary" id="confirm" disabled>Profile unchanged · Show approved drafts</button>
+<button id="back">Back to review</button> <button class="primary" id="confirm" disabled>Show approved drafts</button>
 <button id="retry" hidden>Retry GitHub check</button>
 </div>
 <div id="preview"></div></section>
-<section id="handoff" hidden><h1>Approved drafts</h1><p>Check each draft before you use it. Leave employment and job links unchanged. Nothing has been published. Check clipboard history and screenshots. If either site changes, start again.</p><button id="return">Return to review</button><div id="approved"></div>
+<section id="handoff" hidden><h1>Approved drafts</h1><p>Apply these changes on LinkedIn yourself. Add skills before linking them. Keep employment and job links intact. Restart if either source changes before you begin.</p><button id="return">Return to review</button><div id="approved"></div>
 <section class="panel"><h2>Check the published profile</h2><p>After authorized changes, read all four sections again. Use the same import format. Studio checks your supplied snapshot only.</p>
 <label>After publication JSON<textarea id="after" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
 <button id="audit">Compare saved changes</button><p class="delta" id="auditMsg" role="status"></p></section></section>
@@ -118,7 +192,7 @@ input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 /* review.js */
 const $=id=>document.getElementById(id), views=['start','profile','review','verify','handoff','closed'];
 let repos=[],stamp='',source={},drafts=[],step=0,request=null;
-const names={about:'About',background:'Professional background to keep',projects:'Projects',featured:'Featured',skills:'Skills'};
+const names={about:'About',background:'Opening to keep',projects:'Projects',featured:'Featured',skills:'Skills'};
 function el(tag,text,cls=''){
  const node=document.createElement(tag);node.className=cls;node.textContent=text;return node
 }
@@ -133,7 +207,10 @@ function show(n){
  views.forEach(id=>$(id).hidden=id!==views[n]);
  $('inventory').hidden=!repos.length||n===4;
  $('inventory').open=false;
- document.querySelectorAll('nav span').forEach((x,i)=>x.classList.toggle('on',i===n));
+ document.querySelectorAll('nav span').forEach((x,i)=>{
+  x.classList.toggle('on',i===n);
+  if(i===n)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')
+ });
  window.scrollTo(0,0);
  const title=$(views[n]).querySelector('h1');title.tabIndex=-1;title.focus({preventScroll:true})
 }
@@ -186,7 +263,7 @@ async function send(path,body,success){
   if(step===5)return;
   if(!response.ok)throw Error(data.error||'Could not complete this check.');
   data.cards?.sort((a,b)=>Number(b.section==="Skills")-Number(a.section==="Skills"));
-  expireSoon();success(data)
+  $('notice').textContent='';expireSoon();success(data)
  }catch(e){
   if(step!==5){
    $('notice').textContent=e.message;
@@ -215,23 +292,45 @@ $('scan').onclick=()=>send('scan',{},data=>{
  }
  stamp=data.stamp;$('total').textContent=repos.length+' repositories · View GitHub order';inventory();form()
 });
+function syncOpening(form){
+ const field=form.background;
+ const first=form.about.value.trim().split(/\n\s*\n/)[0].trimEnd();
+ if(!field.value.trim()||field.value===field.dataset.suggested||!form.about.value.trimStart().startsWith(field.value.trimStart())){
+  field.value=first;field.dataset.suggested=first;field.setCustomValidity('')
+ }
+}
 function form(){
  $('complete').checked=false;clearImport();
  $('approved').replaceChildren();
  $('fields').replaceChildren();
- $('heading').textContent='Add your current profile';
- $('hint').textContent='Keep the professional opening in About. Comparison reuses a scan for up to five minutes. Verification always checks GitHub again.';
+ $('heading').textContent='Your LinkedIn profile';
+ $('hint').textContent='Paste each section in full, including GitHub links. Use a dash for an empty list. Leave out employment, private details and login information.';
  for(const [key,title] of Object.entries(names)){
   const label=el('label',title),input=el('textarea','');
-  input.name=key;input.required=true;input.rows=key==='about'?6:3;input.autocomplete='off';input.spellcheck=false;
+  input.name=key;input.required=true;input.rows=key==='about'?5:key==='background'?2:3;input.autocomplete='off';input.spellcheck=false;
   input.value=source[key]||'';
 
-  input.oninput=()=>{input.setCustomValidity('');$('complete').checked=false;checkProgress()};
+  input.oninput=()=>{
+   if(key==='about')syncOpening($('profile').elements);
+   if(key==='background')delete input.dataset.suggested;
+   input.setCustomValidity('');$('complete').checked=false;checkProgress()};
+  const tips={
+   background:'The first paragraph is protected by default. To shorten it, select the opening words in About and use the button below.',
+   projects:'Separate projects with a blank line. Put each linked skill on its own line, e.g. Skill: Python.',
+   featured:'Separate items with a blank line. Keep them in profile order.',
+   skills:'One skill per line.'
+  };
+  if(tips[key])label.append(el('small',tips[key]));
   label.append(input);$('fields').append(label);
   if(key==='background'){
    const pick=el('button','Use selected About text');pick.type='button';
-   pick.onclick=()=>{const a=$('profile').elements.about;input.value=a.value.slice(a.selectionStart,a.selectionEnd);input.setCustomValidity('');input.focus()};
-   $('fields').append(pick,el('p','Select only the words you want to protect. To rewrite the rest, shorten the selection here.'))
+   pick.onclick=()=>{
+    const a=$('profile').elements.about;
+    if(a.selectionStart===a.selectionEnd){a.focus();return}
+    input.value=a.value.slice(a.selectionStart,a.selectionEnd);
+    input.dispatchEvent(new Event('input'));input.focus()
+   };
+   $('fields').append(pick)
   }
  }
  $('submit').textContent='Compare with GitHub →';$('cancel').hidden=!drafts.length;show(1);resetProgress();checkProgress()
@@ -240,7 +339,7 @@ $('profile').onsubmit=e=>{
  e.preventDefault();if(!checkProgress())return;const values={stamp};
  for(const k of Object.keys(names)){
   const t=e.target.elements[k];values[k]=t.value;
-  if(!values[k].trim()||k==='background'&&!values.about.includes(values[k])){t.setCustomValidity('Enter current text. The background must appear exactly in About.');t.reportValidity();return}
+  if(!values[k].trim()||k==='background'&&!values.about.trimStart().startsWith(values[k].trimStart())){t.setCustomValidity('Enter current text. Use the exact opening words of About.');t.reportValidity();return}
  }
  send('compare',values,data=>{
   if(data.stamp!==stamp)throw Error('GitHub changed during review.');
@@ -250,7 +349,7 @@ $('profile').onsubmit=e=>{
    const key=JSON.stringify(d.original);
    if(!prior.has(key))prior.set(key,d)
   }
-  const changed=source.about&&differences(source,values).length;
+  const changed=source.about&&(source.background!==values.background||differences(source,values).length);
   historyStack=[];picked.clear();
   $('scope').value='Recommended';$('decision').selectedIndex=0;
   drafts=data.cards.map(c=>{
@@ -258,19 +357,21 @@ $('profile').onsubmit=e=>{
    const repo=repos.find(r=>r.url===c.url);
    if(old){
     if(changed&&old.state==='Approved')old.state='Pending';
-    return sortDraft(old,values,repo)
+    sortDraft(old,values,repo);
+    if(old.state==='Unchanged'&&!unchangedGroup(old))old.state='Pending';
+    return old
    }
    const links=proposedLinks(c,repo);
    const keep=wording(c)?.current;
    const d={original:c,links,suggestions:links.slice(),keep,text:keep||c.after||'',state:c.locked?'Protected':'Pending'};
    sortDraft(d,values,repo);
+   if(unchangedGroup(d))d.state='Unchanged';
    d.only=!!(links.length&&c.before&&compact(projectText(c.before))===compact(d.text));
    return d
   });
   if(changed)stale=false;
   if(!drafts.some(d=>d.category==='Ready to review')){
-   const first=['Optional','New information','Protected'].find(q=>drafts.some(d=>d.category===q));
-   if(first)$('scope').value=first
+   $('scope').value=['New information','Optional','Protected'].find(q=>drafts.some(d=>d.category===q))||'All'
   }
   source=values;resetProgress();clearImport();refreshChoices();
   $('fields').replaceChildren();$('filter').replaceChildren();
@@ -278,17 +379,23 @@ $('profile').onsubmit=e=>{
   render();show(2);if(changed)$('notice').textContent='Inputs changed. Check the refreshed drafts and approve again.'
  })
 };
+function sameWording(d){
+ const c=d.original;
+ if(!c.before||d.links.length)return false;
+ const current=c.section==='Projects'?projectText(c.before):c.before;
+ return compact(current)===compact(d.text)
+}
 function eligible(d){
  if(d.original.locked)return false;
  if(d.only)return d.links.length>0&&!!d.original.before;
- if(!d.text.trim())return false;
+ if(!d.text.trim()||sameWording(d))return false;
  if(d.original.section==='Skills')return !/[\r\n]/.test(d.text)&&d.text.trim()!=='-'&&!linesOf(source.skills).some(s=>skillKey(s)===skillKey(d.text))&&!drafts.some(x=>x!==d&&x.original.section==='Skills'&&x.state==='Approved'&&skillKey(x.text)===skillKey(d.text));
  if(d.original.section!=='About')return true;
  const kept=compact(source.background),text=compact(d.text);
  return text===kept||text.startsWith(kept+' ')
 }
 function counts(){
- const n={Approved:0,Pending:0,Skipped:0,Protected:0};
+ const n={Approved:0,Pending:0,Skipped:0,Protected:0,Unchanged:0};
  for(const d of drafts)n[d.state]++;
  $('count').textContent=n.Approved+' approved · '+n.Pending+' pending · '+n.Skipped+' skipped';
  $('check').disabled=$('resetAll').disabled=!n.Approved;
@@ -319,12 +426,13 @@ function projectSkills(d,item,edit,changed){
  const linksAtStart=d.suggestions;
  const info=d.original.skills;
  const box=el('div','','skillsBox');
- box.append(el('b','Project skills'),el('p',info.linked.length?'Keep linked skills · '+info.linked.join(' · '):'Keep all existing links. Check the current project before adding skills.'));
+ box.append(el('b','Project skills'));
+ if(info.linked.length)box.append(el('p','Already linked · '+info.linked.join(' · ')));
  item.append(box);
  if(!info.limit){box.append(el('p','Five or more skills are already linked.'));return}
  const chips=el('div',''),pick=el('select',''),language=el('button','');
  if(info.language){
-  box.append(el('p','GitHub primary language · '+info.language+'. Link it only for core implementation. Skip helper scripts. Choose other verified languages below.'),language)
+  box.append(el('p','Link '+info.language+' only if you used it for the core work.'),language)
  }
  pick.setAttribute('aria-label','Choose a skill for '+d.original.title);
  function draw(){
@@ -353,7 +461,7 @@ function projectSkills(d,item,edit,changed){
   d.links=[...manual,pick.value,...d.links.filter(x=>linksAtStart.includes(x))];
   draw();changed()
  };
- box.append(el('p','Proposed links · Remove any that do not apply. This never removes a profile skill.'),chips,pick);
+ box.append(chips,pick);
  if(d.original.before){
   const label=el('label',''),only=el('input','');
   only.type='checkbox';only.checked=d.only;edit.readOnly=d.only;
@@ -365,11 +473,11 @@ function projectSkills(d,item,edit,changed){
 }
 function appendEditor(d,item,status){
  const c=d.original;
- const grid=el('div','','grid'),before=el('div',''),label=el('label','Proposed text'),edit=el('textarea','');
+ const grid=el('div','',c.before?'grid':'single'),before=el('div',''),label=el('label',c.locked?'GitHub description':'Proposed text'),edit=el('textarea','');
  before.append(el('b','Current'),el('div',c.before||'No matching entry','copy'));
- edit.value=d.text;edit.rows=Math.min(20,Math.max(5,Math.ceil(d.text.length/45)));edit.readOnly=!!c.locked;edit.spellcheck=false;edit.autocomplete='off';
+ edit.value=d.text;edit.rows=Math.min(18,Math.max(c.before?5:3,Math.ceil(d.text.length/(c.before?50:85))));edit.readOnly=!!c.locked;edit.spellcheck=false;edit.autocomplete='off';
  edit.setAttribute('aria-label','Proposed text for '+c.section+' · '+c.title);
- label.append(edit);grid.append(before,label);item.append(grid);
+ label.append(edit);if(c.before)grid.append(before);grid.append(label);item.append(grid);
  if(!c.locked){
   const actions=el('div','','row'),ok=el('button','Approve','primary'),skip=el('button','Skip'),reset=el('button','Restore draft');
   for(const b of [ok,skip,reset])b.setAttribute('aria-label',b.textContent+' · '+c.section+' · '+c.title);
@@ -383,16 +491,18 @@ function appendEditor(d,item,status){
    d.state=status.textContent=state;
    if(state!=='Approved')picked.delete(d);
    mark.hidden=state!=='Approved';toggle.checked=picked.has(d);
-   showDiff(delta,d);
+   if(c.before)showDiff(delta,d);else delta.hidden=true;
    if(c.section==='Skills'&&previous!==state){
     refreshChoices();
     for(const x of drafts)if(x!==d&&x.original.section==='Skills')x.revalidate?.()
    }
    const valid=eligible(d);
-   reason.hidden=valid;
+   reason.hidden=valid||(!d.only&&sameWording(d));
    reason.textContent=valid?'':d.only?'Choose at least one skill to link.':!d.text.trim()?'Enter draft text to approve.':c.section==='Skills'?'Use one new skill. Check existing skills and other approvals.':'The opening words changed. Use Edit inputs to select a shorter passage or restore the opening. Spacing and line breaks are fine.';
    ok.textContent=state==='Approved'?'✓ Approved':'Approve';
-   ok.disabled=!valid||state==='Approved';skip.disabled=state==='Skipped';counts()
+   ok.disabled=!valid||state==='Approved';skip.disabled=state==='Skipped';
+   reset.disabled=edit.value===(d.keep||c.after||'');
+   counts()
   }
   d.revalidate=()=>set(d.state);
   if(c.skills)projectSkills(d,item,edit,()=>set('Pending'));
@@ -419,8 +529,11 @@ function render(){
   if(!visibleDraft(d))continue;
   const item=el('article','','panel'),row=el('div','','row'),status=el('small',d.state,'push');
   status.setAttribute('aria-live','polite');
-  row.append(el('small',c.section,'tag'),status);item.append(row,el('h2',c.title),el('p',d.category+' · '+d.why+' '+c.note));
-  if(c.url)item.append(link(c.url,c.url));
+  item.setAttribute('aria-label',c.section+' · '+c.title);
+  row.append(el('small',c.section,'tag'),status);
+  if(c.url)row.append(link(c.url,'GitHub ↗'));
+  item.append(row,el('h2',c.title),el('p',d.why));
+  if(c.note)item.append(el('small',c.note,'context'));
   if(c.section==='Skills'){
    const repo=repos.find(r=>r.url===c.url);
    if(repo?.description)item.append(el('p',repo.description,'copy'))
@@ -433,11 +546,15 @@ function render(){
   }
   if(c.portfolio)item.append(el('p','Featured · Existing GitHub portfolio link protected.'));
   const {sources=[]}=c;
-  for(const url of sources)item.append(el('br',''),link(url,url));
+  if(sources.length){
+   const refs=el('p','Sources ');
+   for(const url of sources)refs.append(' · ',link(url,url.split('/').pop()));
+   item.append(refs)
+  }
   appendEditor(d,item,status)
  }
  updateSummary();
- if(!$('cards').childElementCount)$('cards').append(el('p','No items in this view. Check New information or choose All.'))
+ if(!$('cards').childElementCount)$('cards').append(el('p','No drafts match these filters. Choose All drafts to see everything.'))
 }
 $('filter').onchange=render;
 $('revise').onclick=form;
@@ -449,7 +566,7 @@ function batch(container,items=selected()){
   const c=d.original,p=el('article','','panel');
   p.append(el('small',c.section,'tag'),el('h2',c.title),el('div',d.only?'Keep the current project text.':d.text,'copy'));
   if(c.skills&&d.links.length)p.append(el('p','Link skills after adding them · '+d.links.join(' · '),'skillsBox'));
-  if(c.url)p.append(link(c.url,c.url));
+  if(c.url)p.append(link(c.url,'View on GitHub ↗'));
   if(container===$('approved')){
    const task=el('label',''),done=el('input','');done.type='checkbox';
    task.append(done,' Checked on LinkedIn · '+(c.section==='Projects'?'Keep the URL, dates, associations and existing skills.':c.section==='Skills'?'Add and verify before linking.':'Confirm the saved text.'));p.append(task)
