@@ -19,12 +19,21 @@ Exclude passwords, employment and private records. Check clipboard, browser, scr
 
 Use Python 3.10 or newer and a current desktop browser. No packages are required.
 
-1. Run `python3 -B studio.py` here. On Windows, use `python` instead of `python3`.
-2. Open the printed address in a private window. Adding `--open` launches your default browser instead.
-3. Enter your GitHub username in the terminal. Keep the terminal and tab open. Reloading clears drafts.
-4. Select **Scan GitHub**. Check repositories, pins and README groups. Unplaced projects appear only in the inventory.
+Extract the whole folder and keep the files together. Choose a launcher for your computer.
 
-You can also launch with `Start.cmd` or `Start.command`. Enter a username when prompted.
+| System | Open |
+| --- | --- |
+| Windows | Double-click `Start.cmd` |
+| macOS | Double-click `Start.command` |
+| Linux | Open `Start.desktop` or run `sh Start.sh` in the folder |
+
+If Linux asks, allow launching. If the desktop entry opens as text or closes immediately, use the shell command.
+
+1. Enter your GitHub username in the terminal. Studio opens your default browser. If needed, open the printed address yourself.
+2. Keep the terminal and tab open. Reloading clears drafts.
+3. Select **Scan GitHub**. Check repositories, pins and README groups. Unplaced projects appear only in the inventory.
+
+For a private browser window, run `python3 -B studio.py` in the folder, enter your username and open the printed address in that window. On Windows, use `python` instead of `python3`.
 To supply it directly, run `python3 -B studio.py octocat --open` with your username.
 Without a matching profile repository, Studio uses pinned projects. Other projects stay in the inventory.
 

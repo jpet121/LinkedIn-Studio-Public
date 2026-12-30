@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LinkedIn Studio
+Comment=Run a private profile review
+Exec=sh -c ": \\"\\${1:?}\\" && exec sh \\"\\$(dirname -- \\"\\$1\\")/Start.sh\\"" sh %k
+Icon=applications-internet
+Terminal=true
+Categories=Utility;
