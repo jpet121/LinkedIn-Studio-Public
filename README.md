@@ -2,15 +2,7 @@
 
 Compare your LinkedIn profile with public GitHub projects and draft updates to About, Projects, Featured and Skills.
 
-**Who it helps**
-
-Developers who want their LinkedIn projects to reflect their public work.
-
-## Why it matters
-
-Links and descriptions can go stale as projects change.
-
-Review suggested wording alongside the GitHub sources and choose what to copy.
+Check stale links and descriptions against GitHub before choosing what to copy.
 
 Studio runs locally. It never signs in, saves your profile to disk or publishes changes.
 Exclude passwords, employment and private records. Check clipboard, browser, screenshot and assistant histories separately.
@@ -33,8 +25,10 @@ If Linux asks, allow launching. If the desktop entry opens as text or closes imm
 2. Keep the terminal and tab open. Reloading clears drafts.
 3. Select **Scan GitHub**. Check repositories, pins and README groups. Unplaced projects appear only in the inventory.
 
-For a private browser window, run `python3 -B studio.py` in the folder, enter your username and open the printed address in that window. On Windows, use `python` instead of `python3`.
-To supply it directly, run `python3 -B studio.py octocat --open` with your username.
+For private browsing, run `python3 -B studio.py` in the folder. On Windows, use `python` instead of `python3`.
+Enter your username and open the printed address in a private window.
+To skip the prompt, replace `octocat` in `python3 -B studio.py octocat --open` with your username.
+The `--open` option launches your default browser.
 Without a matching profile repository, Studio uses pinned projects. Other projects stay in the inventory.
 
 ## Import your profile
@@ -44,7 +38,7 @@ Include projects without repositories. Keep formatting and order consistent betw
 
 - **Manual entry**. Separate projects and Featured items with blank lines. Put each profile skill on its own line.
   Enter `-` only for confirmed empty lists.
-- **Import a structured profile**. Use the JSON format below or ask Codex to prepare it from expanded sections.
+- **Import a structured profile**. Use the complete JSON example in Studio. The example below covers partial imports.
   Use empty arrays for confirmed empty lists. **Check and fill fields** replaces all four sections.
 
 Give each title, description and repository URL its own line. Add each link as a separate line like `Skill: Python`.
@@ -79,7 +73,7 @@ Unchanged items stay available without a pending decision. The decision bar trac
 
 For matched projects, **Compare source draft** shows GitHub wording. New entries may describe what a tool does without inferring authorship. Unchanged descriptions need an edit or a new skill link before approval. **Restore draft** restores the initial proposal.
 Word matching can miss meaning changes or flag paraphrases. Check names, claims, duplicates and up to three About examples.
-Studio preserves the complete About text. It can append examples to a short introduction. For a short introduction, check the suggested examples and GitHub link before approving. You may change spacing and paragraphs. Use **Edit inputs** to change the selection.
+Studio preserves the complete About text. Check any examples and GitHub link appended to a short introduction. You may change spacing and paragraphs. Use **Edit inputs** to change the selection.
 
 ### Skills and links
 
@@ -116,9 +110,9 @@ Checks ignore extra prose spacing and project or profile skill order. Preserve F
 ## Troubleshoot and close
 
 Retry failed checks without losing decisions. Studio retries temporary failures up to twice.
-Run `python3 -B studio.py --check` for access problems. Wait for GitHub’s indicated reset. Check page layout if failures persist.
+For access problems, run `python3 -B studio.py --check` and enter your username. Wait for GitHub’s indicated reset. Check page layout if failures persist.
 
 Studio warns after 28 idle minutes and clears the session after 30.
 Select **End session** when finished. If you closed the tab first, press Ctrl+C in the terminal.
 
-In a Git clone, run `python3 -B -m unittest discover -v` for offline tests. Install Node.js to include the browser handler test.
+In a Git clone, run `python3 -B -m unittest discover -v` for offline tests. Install Node.js to include the browser handler and draft priority tests.

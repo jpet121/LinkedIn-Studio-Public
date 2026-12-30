@@ -113,28 +113,31 @@ def _profile_pins(html):
     raise Stop('Check pins and profile branch.')
 
 
+def _readme_url(branch):
+    valid = all(BRANCH_PART.fullmatch(part) for part in branch.split('/'))
+    if not valid or '..' in branch or branch.endswith('.'):
+        raise Stop('Check pins and profile branch.')
+    return f'https://raw.githubusercontent.com/{OWNER}/{OWNER}/refs/heads/{branch}/README.md'
+
+
 def scan(fetch=read):
-    # Keep both count checks on opposite sides of the repository pages.
+    # Check the public count before and after reading repository pages.
     with ThreadPoolExecutor(max_workers=3) as pool:
         page = pool.submit(fetch, HOME)
         rows, branch, total = inventory(fetch)
         final = pool.submit(fetch, USER_URL)
-        if OWNER not in rows:
+        if OWNER in rows:
+            readme = pool.submit(fetch, _readme_url(branch))
+            pins = _profile_pins(page.result())
+        else:
+            readme = None
             profile = Profile()
             profile.feed(page.result())
-            if json.loads(final.result())['public_repos'] != total:
-                raise Stop('Inventory changed. Scan again.')
-            return arrange(rows, profile.pins if profile.pinned else [], '')
-        valid = all(BRANCH_PART.fullmatch(part) for part in branch.split('/'))
-        if not valid or '..' in branch or branch.endswith('.'):
-            raise Stop('Check pins and profile branch.')
-        url = f'https://raw.githubusercontent.com/{OWNER}/{OWNER}/refs/heads/{branch}/README.md'
-        readme = pool.submit(fetch, url)
-        pins = _profile_pins(page.result())
+            pins = profile.pins if profile.pinned else []
         if json.loads(final.result())['public_repos'] != total:
             raise Stop('Inventory changed. Scan again.')
-        md = readme.result()
-    if not md.strip():
+        md = readme.result() if readme else ''
+    if readme and not md.strip():
         raise Stop('Empty profile README.')
     return arrange(rows,pins,md)
 
@@ -241,7 +244,7 @@ def project_blocks(text):
     return re.split(r'\n[ \t]*\n', re.sub(r'\r\n?', '\n', text))
 
 
-def arrange(rows,pins,md):
+def _placements(md):
     groups, positions = {}, {}
     section = 'Profile'
     title = r"""(?:[ \t]+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?"""
@@ -254,6 +257,11 @@ def arrange(rows,pins,md):
             key = name.lower()
             groups.setdefault(key, []).append(section)
             positions.setdefault(section, []).append(key)
+    return groups, positions
+
+
+def arrange(rows, pins, md):
+    groups, positions = _placements(md)
     order = dict.fromkeys(map(str.lower,pins),'Pinned')
     for key, labels in groups.items():
         order.setdefault(key,labels[0])
@@ -357,26 +365,51 @@ def skill_label(skill):
 def project_copy(text):
     verbs = {'filter','split','run','find','create','compare','review','check',
              'convert','export','import','generate','track','save','validate'}
+    def coordinated(rest):
+        pair = re.fullmatch(r'and (\w+) (.+)', rest)
+        if pair and pair[1] in verbs and not re.search(r'\bthen\b', pair[2]):
+            return f'and {pair[1]}s {pair[2]}'
+        tail = re.fullmatch(r'(.+), then (\w+) (.+)', rest)
+        if tail and tail[2] in verbs and not re.search(r'\bthen\b', tail[1]):
+            return f'{tail[1]}, then {tail[2]}s {tail[3]}'
+        return None
+
     def sentence(line):
         first, _, rest = line.partition(' ')
         if first.lower() not in verbs or not rest or first != first.capitalize():
             return line
         if re.search(r"\b(you|your|yourself|or|but|don't|do not)\b", rest, re.I):
             return line
-        # A coordinated verb elsewhere in the sentence may have another subject.
         if re.search(r'\b(and|then)\b', rest):
-            pair = re.fullmatch(r'and (\w+) (.+)', rest)
-            tail = re.fullmatch(r'(.+), then (\w+) (.+)', rest)
-            if pair and pair[1] in verbs and not re.search(r'\bthen\b',pair[2]):
-                rest = 'and '+pair[1]+'s '+pair[2]
-            elif tail and tail[2] in verbs and not re.search(r'\bthen\b',tail[1]):
-                rest = tail[1]+', then '+tail[2]+'s '+tail[3]
-            else:
+            rest = coordinated(rest)
+            if rest is None:
                 return line
-        elif not re.match(r'(?:a|an|the|each|all|large|multiple|local)\b',rest):
+        elif not re.match(r'(?:a|an|the|each|all|large|multiple|local)\b', rest):
             return line
-        return first+'s '+rest
+        return f'{first}s {rest}'
+
     return ' '.join(sentence(line) for line in re.split(r'(?<=[.!?]) +',text))
+
+
+def _about_examples(about, work, ranked):
+    # Pin order is not evidence that a personal narrative needs replacing.
+    remaining = about.lstrip()[len(work.lstrip()):].strip()
+    preserve = (re.search(r"\b(?:I|my|we|our)\b", remaining, re.I)
+                or len(about.split()) >= 45 or '\n' in about.strip()
+                or HOME.casefold() in about.casefold()
+                or any(display_title(r).casefold() in about.casefold() for r in ranked))
+    return [] if preserve else ranked[:3]
+
+
+def _about_card(about, work, ranked, featured, add):
+    examples = _about_examples(about, work, ranked)
+    lines = [about.rstrip()]
+    for r in examples:
+        lines.append(display_title(r) + '\n' + evidence(r))
+    draft = '\n\n'.join([*lines, HOME]) if examples else about
+    card = add('About','Selected projects' if examples else 'About',about,draft,HOME,'',not ranked)
+    card['sources'] = [r['url'] for r in examples]
+    card['portfolio'] = bool(re.search(r'github\.com/'+OWNER+r'/?(?=$|[?#\s),])',featured,re.I))
 
 
 def cards(repos, data):
@@ -384,27 +417,15 @@ def cards(repos, data):
     if work.strip() == '-' or not about.lstrip().startswith(work.lstrip()):
         raise Stop('Select your professional opening in About.')
     result = []
-    def add(section,title,before,after,url,note,locked=False):
+
+    def add(section, title, before, after, url, note, locked=False):
         result.append(dict(section=section,title=title,before=before,after=after,
                            url=url,note=note,locked=locked))
         return result[-1]
+
     active = [r for r in repos if r['group'] not in ('Unplaced','Profile page')]
     ranked = [r for r in active if all((r['group']!='Check placement',not r['archived'],not r['fork'],evidence(r)))]
-    top = ranked[:3]
-    # Pin order is not evidence that a personal narrative needs replacing.
-    remaining = about.lstrip()[len(work.lstrip()):].strip()
-    preserve = (re.search(r"\b(?:I|my|we|our)\b", remaining, re.I)
-                or len(about.split()) >= 45 or '\n' in about.strip()
-                or HOME.casefold() in about.casefold()
-                or any(display_title(r).casefold() in about.casefold() for r in ranked))
-    examples = [] if preserve else top
-    lines = [about.rstrip()]
-    for r in examples:
-        lines.append(display_title(r) + '\n' + evidence(r))
-    draft = '\n\n'.join([*lines, HOME]) if examples else about
-    add('About','Selected projects' if examples else 'About',about,draft,HOME,'',not top)
-    result[0]['sources'] = [r['url'] for r in examples]
-    result[0]['portfolio'] = bool(re.search(r'github\.com/'+OWNER+r'/?(?=$|[?#\s),])',data['featured'],re.I))
+    _about_card(about, work, ranked, data['featured'], add)
     project_cards(active, ranked, data, add)
     return result
 
@@ -425,12 +446,20 @@ def project_cards(active, ranked, data, add):
         card = add('Projects',display_title(r),current,text,r['url'],r['group']+' · '+note,locked)
         if not locked:
             card['skills'] = skill_links(r,available,current)
-    featured = project_blocks(data['featured'])
+    _featured_cards(ranked, data['featured'], add)
+    _skill_cards(ranked, data['skills'], add)
+
+
+def _featured_cards(ranked, featured, add):
+    featured = project_blocks(featured)
     for r in ranked[:3]:
         if not matches(featured,r)[0]:
             add('Featured',display_title(r),'',project_copy(evidence(r)),r['url'],'')
+
+
+def _skill_cards(ranked, skills, add):
     seen = set()
-    lines = data['skills'].replace('-', ' ').lower().splitlines()
+    lines = skills.replace('-', ' ').lower().splitlines()
     skills = re.sub(r'[^\S\n]+', ' ', '\n'.join(lines))
     for r in ranked:
         for tag in filter(None,[r['language'],*r['topics']]):
@@ -443,6 +472,7 @@ def project_cards(active, ranked, data, add):
             label = skill_label(skill)
             add('Skills',label,'',label,r['url'],'')
             break
+
 
 def evaluate(action, body, reader=scan):
     if (action,body) == ('scan',{}):
