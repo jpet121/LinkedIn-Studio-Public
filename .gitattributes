@@ -2,3 +2,8 @@
 .gitattributes export-ignore
 .gitignore export-ignore
 test_*.py export-ignore
+
+Start.command text eol=lf
+Start.desktop text eol=lf
+Start.sh text eol=lf
+Start.cmd -text
