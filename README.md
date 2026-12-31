@@ -116,3 +116,10 @@ Studio warns after 28 idle minutes and clears the session after 30.
 Select **End session** when finished. If you closed the tab first, press Ctrl+C in the terminal.
 
 In a Git clone, run `python3 -B -m unittest discover -v` for offline tests. Install Node.js to include the browser handler and draft priority tests.
+
+## Optional local account
+
+Save one public GitHub username in `~/.local/share/linkedin-studio/account.txt`
+under your home folder (on Windows, start at `%USERPROFILE%`). Launching
+without a username uses this setting. A command-line username overrides it.
+Remove the file to restore the prompt. Never put credentials in this file.

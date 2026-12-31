@@ -565,6 +565,16 @@ class LocalReview(ThreadingHTTPServer):
             self.handle_request()
 
 
+DATA = Path.home() / '.local' / 'share' / 'linkedin-studio'
+
+
+def default_account():
+    try:
+        return (DATA / 'account.txt').read_text(encoding='utf-8').strip()
+    except FileNotFoundError:
+        return ''
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--open', action='store_true', help='Open the review')
@@ -572,8 +582,8 @@ def main():
     cli.add_argument('username', nargs='?', help='Public GitHub username')
     args = cli.parse_args()
     try:
-        configure(args.username if args.username is not None else input('GitHub username: '))
-    except (EOFError, ValueError, KeyboardInterrupt):
+        configure(args.username if args.username is not None else default_account() or input('GitHub username: '))
+    except (OSError, EOFError, ValueError, KeyboardInterrupt):
         cli.error('Enter a valid GitHub username.')
     if args.check:
         try:
